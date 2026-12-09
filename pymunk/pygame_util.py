@@ -162,7 +162,7 @@ class DrawOptions(pymunk.SpaceDebugDrawOptions):
         r = round(max(1, radius * 2))
         pygame.draw.lines(self.surface, fill_color.as_int(), False, [p1, p2], r)
         if r > 2:
-            orthog = [abs(p2[1] - p1[1]), abs(p2[0] - p1[0])]
+            orthog = [p2[1] - p1[1], p1[0] - p2[0]]
             if orthog[0] == 0 and orthog[1] == 0:
                 return
             scale = radius / (orthog[0] * orthog[0] + orthog[1] * orthog[1]) ** 0.5
