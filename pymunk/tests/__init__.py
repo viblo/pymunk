@@ -75,7 +75,13 @@ def run_tests(filter: str = "", with_dependencies: Sequence[str] = ()) -> bool:
                 yield from list_of_tests_gen(test)
 
     path = os.path.dirname(os.path.abspath(__file__))
-    suite = unittest.TestLoader().discover(path)
+    loader = unittest.TestLoader()
+    suite = loader.discover(path)
+    if "pygame" in with_dependencies:
+        # Optional test modules stay outside the default test*.py discovery.
+        from . import pygame_util_tests
+
+        suite.addTests(loader.loadTestsFromModule(pygame_util_tests))
 
     doctests.load_tests(suite, with_dependencies)
 

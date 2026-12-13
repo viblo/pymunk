@@ -36,6 +36,13 @@ jobs:
           pipx run build --sdist
           python3 -c "import os,pathlib,glob; pathlib.Path(os.environ['GITHUB_ENV']).write_text('SDIST_PATH=' + glob.glob('dist/*.tar.gz')[0] + '\n')"
 
+      - name: Test pygame integration
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 -m pip install "$SDIST_PATH" pygame
+          cd "$RUNNER_TEMP"
+          python3 -m pymunk.tests -d pygame -f pygame
+
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
         env:

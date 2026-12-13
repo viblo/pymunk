@@ -1,21 +1,15 @@
-import os
+"""Pygame tests, loaded explicitly by the test runner with -d pygame."""
+
 import unittest
 
-os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+import pygame
 
-try:
-    import pygame
-except ImportError:
-    pygame = None  # type: ignore[assignment]
-
+from pymunk import pygame_util
 from pymunk.space_debug_draw_options import SpaceDebugColor
 
 
-@unittest.skipIf(pygame is None, "pygame is not installed")
 class UnitTestPygameUtil(unittest.TestCase):
     def _filled_pixels(self, a: tuple[int, int], b: tuple[int, int]) -> int:
-        from pymunk import pygame_util
-
         surface = pygame.Surface((120, 120))
         surface.fill((0, 0, 0))
         options = pygame_util.DrawOptions(surface)

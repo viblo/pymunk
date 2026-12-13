@@ -230,8 +230,11 @@ To see all options to the tests command use -h
 
     > python -m pymunk.tests -h
 
-Since the tests cover even the optional parts, you either have to make sure all the
-optional dependencies are installed, or filter out those tests.
+Optional tests are not included by default. To run the pygame unit test and
+doctest, install pygame and opt in with ``-d pygame``. You can combine that with
+``-f pygame`` to run just the pygame tests::
+
+    > python -m pymunk.tests -d pygame -f pygame
 
 Working with non-wrapped parts of Chipmunk
 ------------------------------------------
