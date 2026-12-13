@@ -1,6 +1,6 @@
 import array
-import math
 import gc
+import math
 import platform
 import struct
 import unittest

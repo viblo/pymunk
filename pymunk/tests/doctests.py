@@ -2,6 +2,7 @@ import doctest
 import pkgutil
 import sys
 import unittest
+from collections.abc import Sequence
 
 import pymunk
 
@@ -10,7 +11,7 @@ all_dependencies = ["pygame", "pyglet", "matplotlib", "_pyglet", "pillow", "PIL"
 
 
 def load_tests(
-    tests: unittest.TestSuite, dependencies: list[str] = []
+    tests: unittest.TestSuite, dependencies: Sequence[str] = ()
 ) -> unittest.TestSuite:
     for importer, modname, ispkg in pkgutil.iter_modules(pymunk.__path__):
         # try:
