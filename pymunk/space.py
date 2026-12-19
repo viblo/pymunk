@@ -453,10 +453,10 @@ class Space(PickleMixin):
     def _add_shape(self, shape: "Shape") -> None:
         """Adds a shape to the space"""
         assert shape not in self._shapes, "Shape already added to space."
-        assert shape.space == None, (
+        assert shape.space is None, (
             "Shape already added to another space. A shape can only be in one space at a time."
         )
-        assert shape.body != None, "The shape's body is not set."
+        assert shape.body is not None, "The shape's body is not set."
         assert shape.body.space == self, (
             "The shape's body must be added to the space before (or at the same time) as the shape."
         )
@@ -468,7 +468,7 @@ class Space(PickleMixin):
     def _add_body(self, body: "Body") -> None:
         """Adds a body to the space"""
         assert body not in self._bodies, "Body already added to this space."
-        assert body.space == None, "Body already added to another space."
+        assert body.space is None, "Body already added to another space."
 
         body._space = weakref.ref(self)
         self._bodies[body] = None
@@ -737,7 +737,7 @@ class Space(PickleMixin):
         # key = min(collision_type_a, collision_type_b), max(
         #     collision_type_a, collision_type_b
         # )
-        assert collision_type_a != None or collision_type_b == None, (
+        assert collision_type_a is not None or collision_type_b is None, (
             "collision_type_a can not be None if collision_type_b is not None. Please swap them."
         )
 
@@ -745,10 +745,10 @@ class Space(PickleMixin):
         if key not in self._handlers:
             # CP_WILDCARD_COLLISION_TYPE
             wildcard = int(ffi.cast("uintptr_t", ~0))
-            if collision_type_a == None:
+            if collision_type_a is None:
                 collision_type_a = wildcard
 
-            if collision_type_b == None:
+            if collision_type_b is None:
                 collision_type_b = wildcard
 
             h = lib.cpSpaceAddCollisionHandler(
@@ -764,22 +764,22 @@ class Space(PickleMixin):
 
         if begin == empty_callback:
             ch.begin = None
-        elif begin != None:
+        elif begin is not None:
             ch.begin = begin
             ch.data["begin"] = data
         if pre_solve == empty_callback:
             ch.pre_solve = None
-        elif pre_solve != None:
+        elif pre_solve is not None:
             ch.pre_solve = pre_solve
             ch.data["pre_solve"] = data
         if post_solve == empty_callback:
             ch.post_solve = None
-        elif post_solve != None:
+        elif post_solve is not None:
             ch.post_solve = post_solve
             ch.data["post_solve"] = data
         if separate == empty_callback:
             ch.separate = None
-        elif separate != None:
+        elif separate is not None:
             ch.separate = separate
             ch.data["separate"] = data
         return
@@ -901,7 +901,7 @@ class Space(PickleMixin):
 
         shape = Shape._from_cp_shape(_shape)
 
-        if shape != None:
+        if shape is not None:
             return PointQueryInfo(
                 shape,
                 Vec2d(info.point.x, info.point.y),
@@ -982,7 +982,7 @@ class Space(PickleMixin):
         )
 
         shape = Shape._from_cp_shape(_shape)
-        if shape != None:
+        if shape is not None:
             return SegmentQueryInfo(
                 shape,
                 Vec2d(info.point.x, info.point.y),
@@ -1091,7 +1091,7 @@ class Space(PickleMixin):
         d["special"].append(("pymunk_version", _version.version))
         # bodies needs to be added to the state before their shapes.
         d["special"].append(("bodies", list(self.bodies)))
-        if self._static_body != None:
+        if self._static_body is not None:
             # print("getstate", self._static_body)
             d["special"].append(("_static_body", self._static_body))
 
@@ -1173,7 +1173,7 @@ class Space(PickleMixin):
                         post_solve = hd["_post_solve"]
                     if "_separate" in hd:
                         separate = hd["_separate"]
-                    if k2 == None:
+                    if k2 is None:
                         self.on_collision(
                             None,
                             None,

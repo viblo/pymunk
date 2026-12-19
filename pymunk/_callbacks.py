@@ -23,7 +23,7 @@ def ext_cpSpacePointQueryFunc(
 ) -> None:
     _, query_hits = ffi.from_handle(data)
     shape = Shape._from_cp_shape(_shape)
-    assert shape != None
+    assert shape is not None
     p = PointQueryInfo(
         shape, Vec2d(point.x, point.y), distance, Vec2d(gradient.x, gradient.y)
     )
@@ -40,7 +40,7 @@ def ext_cpSpaceSegmentQueryFunc(
 ) -> None:
     _, query_hits = ffi.from_handle(data)
     shape = Shape._from_cp_shape(_shape)
-    assert shape != None
+    assert shape is not None
     p = SegmentQueryInfo(
         shape, Vec2d(point.x, point.y), Vec2d(normal.x, normal.y), alpha
     )
@@ -61,7 +61,7 @@ def ext_cpSpaceShapeQueryFunc(
 ) -> None:
     _, query_hits = ffi.from_handle(data)
     found_shape = Shape._from_cp_shape(_shape)
-    assert found_shape != None
+    assert found_shape is not None
     point_set = ContactPointSet._from_cp(_points)
     info = ShapeQueryInfo(found_shape, point_set)
     query_hits.append(info)

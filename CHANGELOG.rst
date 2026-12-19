@@ -182,7 +182,7 @@ Additional breaking changes:
 - At least one of the two bodies attached to a constraint/joint must be 
   dynamic. 
 - ``Vec2d`` now supports ``bool`` to test if zero. (
-  ``bool(Vec2d(2,3) == True``).
+  ``bool(Vec2d(2,3)) is True``).
 - Added ``Vec2d.length_squared``, and deprecated ``Vec2d.get_length_sqrd()``
 - Added ``Vec2d.get_distance_squared()``, and deprecated 
   ``Vec2d.get_dist_sqrd()``

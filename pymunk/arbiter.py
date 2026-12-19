@@ -102,10 +102,10 @@ class Arbiter:
             arb.bodies == arb.shapes[0].body, arb.shapes[1].body .
         """
         a, b = self.shapes
-        assert a.body != None, (
+        assert a.body is not None, (
             "Shape should have a body. Could be a bug in Pymunk, please report"
         )
-        assert b.body != None, (
+        assert b.body is not None, (
             "Shape should have a body. Could be a bug in Pymunk, please report"
         )
         return a.body, b.body

@@ -77,7 +77,7 @@ class CollisionHandler:
     def begin(self, func: Optional[_CollisionCallback]) -> None:
         self._begin = func
 
-        if self._begin == None:
+        if self._begin is None:
             self._handler.beginFunc = ffi.addressof(lib, "DoNothing")
         else:
             self._handler.beginFunc = lib.ext_cpCollisionBeginFunc
@@ -99,7 +99,7 @@ class CollisionHandler:
     def pre_solve(self, func: Optional[_CollisionCallback]) -> None:
         self._pre_solve = func
 
-        if self._pre_solve == None:
+        if self._pre_solve is None:
             self._handler.preSolveFunc = ffi.addressof(lib, "DoNothing")
         else:
             self._handler.preSolveFunc = lib.ext_cpCollisionPreSolveFunc
@@ -121,7 +121,7 @@ class CollisionHandler:
     def post_solve(self, func: Optional[_CollisionCallback]) -> None:
         self._post_solve = func
 
-        if self._post_solve == None:
+        if self._post_solve is None:
             self._handler.postSolveFunc = ffi.addressof(lib, "DoNothing")
         else:
             self._handler.postSolveFunc = lib.ext_cpCollisionPostSolveFunc
@@ -143,7 +143,7 @@ class CollisionHandler:
     def separate(self, func: Optional[_CollisionCallback]) -> None:
         self._separate = func
 
-        if self._separate == None:
+        if self._separate is None:
             self._handler.separateFunc = ffi.addressof(lib, "DoNothing")
         else:
             self._handler.separateFunc = lib.ext_cpCollisionSeparateFunc

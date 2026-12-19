@@ -461,7 +461,7 @@ class Body(PickleMixin, TypingAttrMixing):
 
             ``func(body, dt) -> None``
         """
-        if self._position_func == None:
+        if self._position_func is None:
             return Body.update_position
         else:
             return self._position_func
@@ -562,7 +562,7 @@ class Body(PickleMixin, TypingAttrMixing):
 
         Cannot be called from a callback.
         """
-        if self.space == None:
+        if self.space is None:
             raise Exception("Body not added to space")
         lib.cpBodySleep(self._body)
 
@@ -580,7 +580,7 @@ class Body(PickleMixin, TypingAttrMixing):
         to initialize levels and start stacks of objects in a pre-sleeping
         state.
         """
-        if self.space == None:
+        if self.space is None:
             raise Exception("Body not added to space")
         lib.cpBodySleepWithGroup(self._body, body._body)
 
@@ -736,7 +736,7 @@ class Body(PickleMixin, TypingAttrMixing):
         for k, v in state["special"]:
             if k == "is_sleeping" and v:
                 pass
-            elif k == "_velocity_func" and v != None:
+            elif k == "_velocity_func" and v is not None:
                 self.velocity_func = v
-            elif k == "_position_func" and v != None:
+            elif k == "_position_func" and v is not None:
                 self.position_func = v
