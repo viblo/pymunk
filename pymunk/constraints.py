@@ -297,9 +297,9 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
         super(Constraint, self).__setstate__(state)
 
         for k, v in state["special"]:
-            if k == "_pre_solve_func" and v != None:
+            if k == "_pre_solve_func" and v is not None:
                 self.pre_solve = v
-            elif k == "_post_solve_func" and v != None:
+            elif k == "_post_solve_func" and v is not None:
                 self.post_solve = v
 
 
@@ -681,7 +681,7 @@ class DampedSpring(Constraint):
 
         Defaults to :py:func:`DampedSpring.spring_force`
         """
-        if self._force_func == None:
+        if self._force_func is None:
             return DampedSpring.spring_force
         else:
             return self._force_func
@@ -775,7 +775,7 @@ class DampedRotarySpring(Constraint):
 
         Defaults to :py:func:`DampedRotarySpring.spring_torque`
         """
-        if self._torque_func == None:
+        if self._torque_func is None:
             return DampedRotarySpring.spring_torque
         else:
             return self._torque_func

@@ -281,7 +281,7 @@ class PhysicsDemo:
         hit = self.space.point_query_nearest(
             self.flipyv(Vec2d(*mpos)), 0, pm.ShapeFilter()
         )
-        if hit != None:
+        if hit is not None:
             self.shape_to_remove = hit.shape
         else:
             self.shape_to_remove = None

@@ -244,7 +244,7 @@ class UnitTestSpace(unittest.TestCase):
             self.assertEqual(
                 hit is not None,
                 test["hit"],
-                "Got {}!=None, expected {} for test: {}".format(hit, test["hit"], test),
+                "Got {} is not None, expected {} for test: {}".format(hit, test["hit"], test),
             )
 
     def testPointQuery(self) -> None:
@@ -398,7 +398,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r2), 2
 
         r3 = s.point_query_nearest((0, 0), 10, p.ShapeFilter())
-        assert r3 != None
+        assert r3 is not None
         self.assertEqual(r3.shape, s1)
 
         r4 = s.shape_query(p.Circle(p.Body(body_type=p.Body.KINEMATIC), 10))
@@ -408,7 +408,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r5), 2
 
         r6 = s.segment_query_first((0, 0), (10, 0), 1, p.ShapeFilter())
-        assert r6 != None
+        assert r6 is not None
         self.assertEqual(r6.shape, s1)
 
     def testReindexShape(self) -> None:

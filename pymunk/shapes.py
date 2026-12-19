@@ -47,7 +47,7 @@ class Shape(PickleMixin, TypingAttrMixing):
 
     def __init__(self, shape: "Shape") -> None:
         self._shape = shape
-        assert shape.body != None
+        assert shape.body is not None
         self._body: Optional[weakref.ReferenceType["Body"]] = weakref.ref(shape.body)
 
     def _init(self, body: Optional["Body"], _shape: ffi.CData) -> None:

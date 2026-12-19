@@ -34,11 +34,11 @@ class UnitTestShape(unittest.TestCase):
         self.assertEqual(info, None)
 
         info = c.segment_query((10, -50), (10, 50), 6)
-        assert info != None
+        assert info is not None
         self.assertEqual(info.shape, c)
 
         info = c.segment_query((0, -50), (0, 50))
-        assert info != None
+        assert info is not None
         self.assertEqual(info.shape, c)
         self.assertAlmostEqual(info.point.x, 0)
         self.assertAlmostEqual(info.point.y, -5)

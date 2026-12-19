@@ -379,7 +379,7 @@ def _reduce_hulls(hulls):
         for ib in range(ia + 1, count):
             # see if hulls can be reduced to one
             reduction = _attempt_reduction(hulls[ia], hulls[ib])
-            if reduction != None:
+            if reduction is not None:
                 # they can so return a new list of hulls and a True
                 newhulls = [reduction]
                 for j in range(count):
