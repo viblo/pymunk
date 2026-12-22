@@ -809,6 +809,17 @@ class UnitTestSpace(unittest.TestCase):
         self.assertTrue(b not in s.bodies)
         self.assertTrue(c not in s.shapes)
 
+    def testAddInCallbackKeepsOrder(self) -> None:
+        bodies = [p.Body(1, 1) for _ in range(20)]
+        for objs in (bodies, bodies[::-1]):
+            s = p.Space()
+            b = p.Body(1, 1)
+            s.add(b, p.Circle(b, 1), p.Circle(s.static_body, 1))
+            s.on_collision(begin=lambda arb, space, data: space.add(*data), data=objs)
+            s.step(0.1)
+            self.assertEqual(list(s.bodies), [b, *objs])
+            s.remove(*objs)
+
     def testCollisionHandlerRemoveInStep(self) -> None:
         self._setUp()
         s = self.s
