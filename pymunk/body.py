@@ -605,10 +605,9 @@ class Body(PickleMixin, TypingAttrMixing):
     def body_type(self, body_type: _BodyType) -> None:
         if body_type != Body.DYNAMIC:
             for c in self.constraints:
-                assert (c.a != self and c.b.body_type == Body.DYNAMIC) or (
-                    c.b != self and c.a.body_type == Body.DYNAMIC
-                ), (
-                    "Cannot set a non-dynamic body type when Body is connected to a constraint {c} with a non-dynamic other body."
+                other = c.b if c.a is self else c.a
+                assert other.body_type == Body.DYNAMIC, (
+                    f"Cannot set a non-dynamic body type when Body is connected to a constraint {c} with a non-dynamic other body."
                 )
 
         lib.cpBodySetType(self._body, body_type)
