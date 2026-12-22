@@ -91,6 +91,33 @@ class UnitTestArbiter(unittest.TestCase):
         for x in range(5):
             s.step(0.1)
 
+    def test_contact_point_set_two_points(self) -> None:
+        s = p.Space()
+        b = p.Body(1, 100)
+        b.position = 0, 9
+        s.add(b, p.Poly.create_box(b, (10, 10)))
+        s.add(p.Poly.create_box(s.static_body, (100, 10)))
+        new = [((3, 6), (2, 4)), ((-3, 7), (-2, 3))]
+        result: list[p.ContactPoint] = []
+
+        def pre_solve(arb: p.Arbiter, space: p.Space, data: Any) -> None:
+            ps = arb.contact_point_set
+            for point, (point_a, point_b) in zip(ps.points, new):
+                point.point_a = Vec2d(*point_a)
+                point.point_b = Vec2d(*point_b)
+            arb.contact_point_set = ps
+            result.extend(arb.contact_point_set.points)
+
+        s.on_collision(pre_solve=pre_solve)
+        s.step(0.01)
+
+        self.assertEqual(len(result), 2)
+        for point, (point_a, point_b) in zip(result, new):
+            self.assertAlmostEqual(point.point_a.x, point_a[0])
+            self.assertAlmostEqual(point.point_a.y, point_a[1])
+            self.assertAlmostEqual(point.point_b.x, point_b[0])
+            self.assertAlmostEqual(point.point_b.y, point_b[1])
+
     def test_contact_point_set(self) -> None:
         s = p.Space()
         s.gravity = 0, -100
