@@ -1064,6 +1064,42 @@ class UnitTestSpace(unittest.TestCase):
 
         self.assertEqual(self.calls, 1)
 
+    def testPostStepCallbackAddsCallback(self) -> None:
+        s = p.Space()
+        calls = []
+
+        def inner(space: p.Space, key: str) -> None:
+            calls.append(key)
+
+        def outer(space: p.Space, key: str) -> None:
+            calls.append(key)
+            self.assertTrue(space.add_post_step_callback(inner, "inner"))
+            self.assertFalse(space.add_post_step_callback(outer, "outer"))
+
+        s.add_post_step_callback(outer, "outer")
+        s.step(0.1)
+        self.assertEqual(calls, ["outer"])
+        s.step(0.1)
+        s.step(0.1)
+        self.assertEqual(calls, ["outer", "inner"])
+
+    def testPostStepCallbackAddedBySeparate(self) -> None:
+        s = p.Space()
+        b = p.Body(1, 1)
+        c = p.Circle(b, 1)
+        s.add(b, c, p.Circle(s.static_body, 1))
+        calls = []
+
+        def separate(arb: p.Arbiter, space: p.Space, data: Any) -> None:
+            space.add_post_step_callback(lambda _, key: calls.append(key), "separated")
+
+        s.on_collision(separate=separate)
+        s.step(0.1)
+        s.add_post_step_callback(lambda space, _: space.remove(c), "remove")
+        s.step(0.1)
+        s.step(0.1)
+        self.assertEqual(calls, ["separated"])
+
     def testDebugDraw(self) -> None:
         s = p.Space()
 
