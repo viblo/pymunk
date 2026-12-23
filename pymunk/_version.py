@@ -32,9 +32,9 @@ from . import _chipmunk_cffi
 cp = _chipmunk_cffi.lib
 ffi = _chipmunk_cffi.ffi
 
-version = "7.3.1"
+version = "7.4.0"
 
 chipmunk_version = "{}-{}".format(
     ffi.string(cp.cpVersionString).decode("utf-8"),
-    "3d2070976911b7e4b659a5365b0313f99dc98788",
+    "47e051689dcd747ad0cc329669d0768767279101",
 )

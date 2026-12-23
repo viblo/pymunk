@@ -124,6 +124,19 @@ ropes.
 Non-Games
 =========
 
+AgentGymnasium
+--------------
+:sup:`made by  Oney Erge. Retrieved 2026-12-13`
+
+.. figure:: _static/showcase/agentgymnasium.png
+ :target: https://github.com/oney-erge/AgentGymnasium
+
+AgentGymnasium gives an agent a world, a physics engine, and explicit tools
+to build bridges, creatures, machines, and small environments. It validates
+each design change, runs the simulation, records the result, and lets you
+replay and compare attempts.
+
+
 Stickblade Arena
 ----------------
 :sup:`made by Ayush Kumar (Cometbuster4969). Retrieved 2026-07-05`
@@ -425,7 +438,7 @@ List of papers which has used or mentioned Pymunk:
    Solar Energy 313 (2026): 114596.
 
 #. Huang, Yixuan, Bowen Li, Vaibhav Saxena, Yichao Liang, Utkarsh Aashu Mishra, Liang Ji, Lihan Zha et al. 
-  "KinDER: A Physical Reasoning Benchmark for Robot Learning and Planning." 
+   "KinDER: A Physical Reasoning Benchmark for Robot Learning and Planning."
    arXiv preprint arXiv:2604.25788 (2026).
 
 #. Xie, Tianyidan, Zhentao Huang, Mingjie Wang, Xin Huang, Jun Zhou, Minglun Gong, and Zili Yi. 

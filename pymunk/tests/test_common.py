@@ -10,8 +10,8 @@ from pymunk.vec2d import Vec2d
 
 class UnitTestGeneral(unittest.TestCase):
     def test_general(self) -> None:
-        p.version
-        p.chipmunk_version
+        _ = p.version
+        _ = p.chipmunk_version
 
     def test_moment_helpers(self) -> None:
         m = p.moment_for_circle(1, 2, 3, (1, 2))

@@ -317,7 +317,7 @@ class SpaceDebugDrawOptions:
             return SpaceDebugColor(*shape.color)
 
         color = self.shape_dynamic_color
-        if shape.body != None:
+        if shape.body is not None:
             if shape.body.body_type == Body.STATIC:
                 color = self.shape_static_color
             elif shape.body.body_type == Body.KINEMATIC:

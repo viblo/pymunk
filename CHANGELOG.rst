@@ -2,15 +2,55 @@
 Changelog 
 =========
 
-Pymukn 7.3.1 (2026-10-11)
+Pymunk 7.4.0 (2026-11-22)
 -------------------------
 
-**Wheels for Pyhton 3.15**
+**SIMD optimizations**
+
+This release updates the underlying Munk2D library to 2.4.1, which contains
+a number of performance enhancements including SIMD in the form of AVX2 (for x64),
+NEON (for Arm inlc Apple Silicon) and WASM SIMD (for Pyodide/web).
+
+When Space.solver_mode is set to AUTO Pymunk will try to use SIMD instructions
+suitable for the CPU running the code. BASELINE is the non-accelerated
+implementation.
+
+Benchmarks from Munk2D shows that the SIMD code can give a speedup of about
+30% for scenes that are suitable, while other scenes sees a smaller or no
+improvement. The best is to benchmark and measure your simulation.
+
+This release also contains a number of bug fixes for long standing bugs.
+most fixes contributed by Github users antonsoo, civilwarinfrance and
+wimglenn.
+
+Changes:
+  - Updated to Munk2D 2.4.1 with fixes and optimization.
+  - Added batch.get_body_layout() and batch.get_arbiter_layout() returning the
+    layout of the batch data.
+  - Updated layout of returned data for Body batch. Make sure to use the new
+    get_body_layout() method to know the layout (not hard code it).
+  - #316 Preserve pin distance and ratchet angle when copying constraints (antonsoo)
+  - #317 Preserve custom spring force and torque callbacks when copying (antonsoo)
+  - #318 Preserve off-center body position after copying (antonsoo)
+  - #319 Preserve segment neighbor tangents when copying (antonsoo)
+  - #320 Convert vectors correctly in nonorthogonal bases (antonsoo)
+  - #322 Apply batch position updates after angle changes (antonsoo)
+  - #326 Keep borrowed batch buffer exports alive (civilwarinfrance)
+  - #328 Free native autogeometry results after copying vertices (civilwarinfrance)
+  - #329 Make detached references independent of garbage collection (civilwarinfrance)
+  - #330 Handle negative PolylineSet indices safely (civilwarinfrance)
+  - #334 & #335 Fixed example code (wimglenn)
+
+
+Pymunk 7.3.1 (2026-10-11)
+-------------------------
+
+**Wheels for Python 3.15**
 
 This release provides wheels for the recently released Python 3.15. It also 
 contains two bug fixes by Github user antonsoo (Anton Soloviev). The first 
 fixes the custom collision callback data when pickling or copying a space.
-The second ensures that restting velocity_func and position_func callbacks on 
+The second ensures that resetting velocity_func and position_func callbacks on
 a Body will also clear the underlying property so that it works properly 
 with pickle/copy. 
 
@@ -24,6 +64,7 @@ Changes:
   - Handle reset of body velocity_func and position_func properly
   - Only build IOS wheels for Python 3.15
   - Skip 3.15 build for Pyodide/WASM. 
+
 
 Pymunk 7.3.0 (2026-06-17)
 -------------------------
@@ -55,7 +96,7 @@ that make it possible to get the inverse transform of a Transform.
 Changes:
 
   - Build wheels for 3.14
-  - Added Tranform.inverted() to get the inverse transform.
+  - Added Transform.inverted() to get the inverse transform.
 
 
 Pymunk 7.1.0 (2025-06-29)
@@ -141,7 +182,7 @@ Additional breaking changes:
 - At least one of the two bodies attached to a constraint/joint must be 
   dynamic. 
 - ``Vec2d`` now supports ``bool`` to test if zero. (
-  ``bool(Vec2d(2,3) == True``).
+  ``bool(Vec2d(2,3)) is True``).
 - Added ``Vec2d.length_squared``, and deprecated ``Vec2d.get_length_sqrd()``
 - Added ``Vec2d.get_distance_squared()``, and deprecated 
   ``Vec2d.get_dist_sqrd()``

@@ -112,15 +112,31 @@ class UnitTestSpace(unittest.TestCase):
 
     def test_solver_mode(self) -> None:
         s = p.Space()
-        self.assertEqual(s.solver_mode, SolverMode.DEFAULT)
+        self.assertEqual(s.solver_mode, SolverMode.BASELINE)
         s.solver_mode = SolverMode.AUTO
         self.assertEqual(s.solver_mode, SolverMode.AUTO)
         from pymunk._chipmunk_cffi import lib
 
-        if lib.cpContactSolverIsAvailable(lib.CP_CONTACT_SOLVER_AVX2):
-            self.assertEqual(
-                lib.cpSpaceGetContactSolver(s._space), lib.CP_CONTACT_SOLVER_AVX2
-            )
+        expected = lib.CP_CONTACT_SOLVER_BASELINE
+        for backend in (lib.CP_CONTACT_SOLVER_AVX2, lib.CP_CONTACT_SOLVER_WASM_SIMD, lib.CP_CONTACT_SOLVER_NEON):
+            if lib.cpContactSolverIsAvailable(backend):
+                expected = backend
+                break
+        self.assertEqual(lib.cpSpaceGetContactSolver(s._space), expected)
+        s.solver_mode = SolverMode.BASELINE
+        self.assertEqual(lib.cpSpaceGetContactSolver(s._space), lib.CP_CONTACT_SOLVER_BASELINE)
+
+    def test_solver_mode_copy_pickle(self) -> None:
+        from pymunk._chipmunk_cffi import lib
+
+        for mode in (SolverMode.BASELINE, SolverMode.AUTO):
+            with self.subTest(mode=mode):
+                s = p.Space()
+                s.solver_mode = mode
+                expected = lib.cpSpaceGetContactSolver(s._space)
+                for clone in (s.copy(), pickle.loads(pickle.dumps(s))):
+                    self.assertEqual(clone.solver_mode, mode)
+                    self.assertEqual(lib.cpSpaceGetContactSolver(clone._space), expected)
 
     def testSpatialHash(self) -> None:
         s = p.Space()
@@ -228,7 +244,7 @@ class UnitTestSpace(unittest.TestCase):
             self.assertEqual(
                 hit is not None,
                 test["hit"],
-                "Got {}!=None, expected {} for test: {}".format(hit, test["hit"], test),
+                "Got {} is not None, expected {} for test: {}".format(hit, test["hit"], test),
             )
 
     def testPointQuery(self) -> None:
@@ -382,7 +398,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r2), 2
 
         r3 = s.point_query_nearest((0, 0), 10, p.ShapeFilter())
-        assert r3 != None
+        assert r3 is not None
         self.assertEqual(r3.shape, s1)
 
         r4 = s.shape_query(p.Circle(p.Body(body_type=p.Body.KINEMATIC), 10))
@@ -392,7 +408,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r5), 2
 
         r6 = s.segment_query_first((0, 0), (10, 0), 1, p.ShapeFilter())
-        assert r6 != None
+        assert r6 is not None
         self.assertEqual(r6.shape, s1)
 
     def testReindexShape(self) -> None:
@@ -1352,6 +1368,14 @@ class UnitTestSpace(unittest.TestCase):
         self.assertEqual(j.a, b)
         self.assertEqual(j.b.body_type, p.Body.STATIC)
 
+    def test_every_arbiter_survives_a_copy(self) -> None:
+        space = settled_pile()
+        saved = arbiters(space)
+        self.assertGreater(len(saved), 60)
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                self.assertEqual(arbiters(clone(space, method)), saved)
+
 
 class UnitTestSpaceCopyArbiters(unittest.TestCase):
     def test_a_copied_arbiter_keeps_its_swapped_flag(self) -> None:
@@ -1404,3 +1428,18 @@ def settled_pile() -> p.Space:
     for _ in range(60):
         space.step(1 / 60)
     return space
+
+
+def arbiters(space: p.Space) -> list[dict[str, Any]]:
+    """Every cached arbiter as saved, its shapes named by their index in the space."""
+    shapes = {shape._shape: shape for shape in space.shapes}
+    index = {shape: i for i, shape in enumerate(space.shapes)}
+    saved = []
+    for _arb in space._get_arbiters():
+        d = p.arbiter._arbiter_to_dict(_arb, shapes)
+        d["a"], d["b"] = index[d["a"]], index[d["b"]]
+        # swapped is set again when the arbiter is re-added to a space, so it
+        # is not compared here.
+        del d["swapped"]
+        saved.append(d)
+    return sorted(saved, key=lambda d: (d["a"], d["b"]))

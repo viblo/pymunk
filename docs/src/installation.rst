@@ -38,6 +38,19 @@ with::
     > sudo apt-get install build-essential
 
 
+Pyodide / WebAssembly
+======================
+
+Pymunk's Pyodide wheels include the standard 128-bit WebAssembly SIMD backend.
+Therefor these wheels require a browser with SIMD support. See 
+`Can I use WebAssembly SIMD <https://caniuse.com/wasm-simd>`_ for details.
+
+Note that you will still need to switch the solver mode to take advantage of 
+the SIMD backend::
+
+    space.solver_mode = pymunk.SolverMode.AUTO
+
+
 Examples & Documentation
 ========================
 

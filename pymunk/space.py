@@ -16,7 +16,6 @@ from ._callbacks import *
 from ._chipmunk_cffi import ffi, lib
 from ._collision_handler import CollisionHandler, _CollisionCallback
 from ._pickle import PickleMixin, _State
-from ._util import _dead_ref
 from .arbiter import _arbiter_from_dict, _arbiter_to_dict
 from .body import Body
 from .query_info import PointQueryInfo, SegmentQueryInfo, ShapeQueryInfo
@@ -35,21 +34,28 @@ class SolverMode(Enum):
     See property Space.solver_mode for additional details.
     """
 
-    DEFAULT = 1
-    """The default and original solver."""
+    BASELINE = 1
+    """The original solver.
+
+    As of Pymunk 7.4 this is the default. However, a future version of Pymunk
+    will likely switch to AUTO as the default choice, when it has shown to
+    work reliably.
+    """
 
     AUTO = 2
     """Auto will try to use an accelerated solver if available.
-    
-    The actual solver will depend on the build and CPU, and falls back to 
-    the original default solver if no matching accelerated is available.  
 
-    Accelerated solvers can result in slight different simulation result, since 
+    The actual solver depends on the build and runtime: AVX2 when available,
+    otherwise Wasm SIMD when available, otherwise the original default solver.
+    Pyodide wheels require standard WebAssembly SIMD at module load time, even
+    when BASELINE is selected. No application-specific loader is needed.
+
+    Accelerated solvers can result in slight different simulation result, since
     contacts are processed in different order compared to the default solver.
 
-    In some cases the chosen solver by AUTO mode might be slower than the 
-    default one. To prevent this, benchmark your particular setup with both 
-    solver modes. 
+    In some cases the chosen solver by AUTO mode might be slower than the
+    default one. To prevent this, benchmark your particular setup with both
+    solver modes.
     """
 
 
@@ -160,7 +166,7 @@ class Space(PickleMixin):
         self._add_later: set[_AddableObjects] = set()
         self._remove_later: dict[_AddableObjects, None] = {}
         self._bodies_to_check: set[Body] = set()
-        self._solver_mode: SolverMode = SolverMode.DEFAULT
+        self._solver_mode: SolverMode = SolverMode.BASELINE
 
     @property
     def shapes(self) -> KeysView[Shape]:
@@ -447,10 +453,10 @@ class Space(PickleMixin):
     def _add_shape(self, shape: "Shape") -> None:
         """Adds a shape to the space"""
         assert shape not in self._shapes, "Shape already added to space."
-        assert shape.space == None, (
+        assert shape.space is None, (
             "Shape already added to another space. A shape can only be in one space at a time."
         )
-        assert shape.body != None, "The shape's body is not set."
+        assert shape.body is not None, "The shape's body is not set."
         assert shape.body.space == self, (
             "The shape's body must be added to the space before (or at the same time) as the shape."
         )
@@ -462,7 +468,7 @@ class Space(PickleMixin):
     def _add_body(self, body: "Body") -> None:
         """Adds a body to the space"""
         assert body not in self._bodies, "Body already added to this space."
-        assert body.space == None, "Body already added to another space."
+        assert body.space is None, "Body already added to another space."
 
         body._space = weakref.ref(self)
         self._bodies[body] = None
@@ -485,7 +491,7 @@ class Space(PickleMixin):
         """Removes a shape from the space"""
         assert shape in self._shapes, "shape not in space, already removed?"
         self._removed_shapes[shape] = None
-        shape._space = _dead_ref
+        shape._space = None
         # During GC at program exit sometimes the shape might already be removed. Then skip this step.
         if lib.cpSpaceContainsShape(self._space, shape._shape):
             lib.cpSpaceRemoveShape(self._space, shape._shape)
@@ -494,7 +500,7 @@ class Space(PickleMixin):
     def _remove_body(self, body: "Body") -> None:
         """Removes a body from the space"""
         assert body in self._bodies, "body not in space, already removed?"
-        body._space = _dead_ref
+        body._space = None
         if body in self._bodies_to_check:
             self._bodies_to_check.remove(body)
         # During GC at program exit sometimes the shape might already be removed. Then skip this step.
@@ -533,7 +539,9 @@ class Space(PickleMixin):
     def solver_mode(self) -> SolverMode:
         """Contact solver selection policy.
 
-        Defaults to :attr:`SolverMode.DEFAULT`.
+        As of Pymunk 7.4.0 it defaults to :attr:`SolverMode.BASELINE`.
+        However, expect a later version to change deafult to
+        :attr:`SolverMode.AUTO`.
 
         See :class:`SolverMode` for details on what the available options are
         and their behaviour, and performance considerations.
@@ -550,11 +558,16 @@ class Space(PickleMixin):
         assert not self._locked, "Solver mode can only be changed on unlocked Spaces."
         assert not self.threaded, "Solver mode can not be changed when using threading."
 
-        solver = lib.CP_CONTACT_SOLVER_ORIGINAL
-        if mode == SolverMode.AUTO and lib.cpContactSolverIsAvailable(
-            lib.CP_CONTACT_SOLVER_AVX2
-        ):
-            solver = lib.CP_CONTACT_SOLVER_AVX2
+        solver = lib.CP_CONTACT_SOLVER_BASELINE
+        if mode == SolverMode.AUTO:
+            for accelerated in (
+                lib.CP_CONTACT_SOLVER_AVX2,
+                lib.CP_CONTACT_SOLVER_WASM_SIMD,
+                lib.CP_CONTACT_SOLVER_NEON,
+            ):
+                if lib.cpContactSolverIsAvailable(accelerated):
+                    solver = accelerated
+                    break
         if not lib.cpSpaceSetContactSolver(self._space, solver):
             raise RuntimeError("Could not change the contact solver")
 
@@ -724,7 +737,7 @@ class Space(PickleMixin):
         # key = min(collision_type_a, collision_type_b), max(
         #     collision_type_a, collision_type_b
         # )
-        assert collision_type_a != None or collision_type_b == None, (
+        assert collision_type_a is not None or collision_type_b is None, (
             "collision_type_a can not be None if collision_type_b is not None. Please swap them."
         )
 
@@ -732,10 +745,10 @@ class Space(PickleMixin):
         if key not in self._handlers:
             # CP_WILDCARD_COLLISION_TYPE
             wildcard = int(ffi.cast("uintptr_t", ~0))
-            if collision_type_a == None:
+            if collision_type_a is None:
                 collision_type_a = wildcard
 
-            if collision_type_b == None:
+            if collision_type_b is None:
                 collision_type_b = wildcard
 
             h = lib.cpSpaceAddCollisionHandler(
@@ -751,22 +764,22 @@ class Space(PickleMixin):
 
         if begin == empty_callback:
             ch.begin = None
-        elif begin != None:
+        elif begin is not None:
             ch.begin = begin
             ch.data["begin"] = data
         if pre_solve == empty_callback:
             ch.pre_solve = None
-        elif pre_solve != None:
+        elif pre_solve is not None:
             ch.pre_solve = pre_solve
             ch.data["pre_solve"] = data
         if post_solve == empty_callback:
             ch.post_solve = None
-        elif post_solve != None:
+        elif post_solve is not None:
             ch.post_solve = post_solve
             ch.data["post_solve"] = data
         if separate == empty_callback:
             ch.separate = None
-        elif separate != None:
+        elif separate is not None:
             ch.separate = separate
             ch.data["separate"] = data
         return
@@ -888,7 +901,7 @@ class Space(PickleMixin):
 
         shape = Shape._from_cp_shape(_shape)
 
-        if shape != None:
+        if shape is not None:
             return PointQueryInfo(
                 shape,
                 Vec2d(info.point.x, info.point.y),
@@ -969,7 +982,7 @@ class Space(PickleMixin):
         )
 
         shape = Shape._from_cp_shape(_shape)
-        if shape != None:
+        if shape is not None:
             return SegmentQueryInfo(
                 shape,
                 Vec2d(info.point.x, info.point.y),
@@ -1078,7 +1091,7 @@ class Space(PickleMixin):
         d["special"].append(("pymunk_version", _version.version))
         # bodies needs to be added to the state before their shapes.
         d["special"].append(("bodies", list(self.bodies)))
-        if self._static_body != None:
+        if self._static_body is not None:
             # print("getstate", self._static_body)
             d["special"].append(("_static_body", self._static_body))
 
@@ -1112,9 +1125,11 @@ class Space(PickleMixin):
         )
 
         _arbs = self._get_arbiters()
+        shapes = {shape._shape: shape for shape in self.shapes} if _arbs else {}
         d["special"].append(
-            ("arbiters", [_arbiter_to_dict(_arb, self) for _arb in _arbs])
+            ("arbiters", [_arbiter_to_dict(_arb, shapes) for _arb in _arbs])
         )
+
         d["special"].append(("solver_mode", self.solver_mode))
         return d
 
@@ -1160,7 +1175,7 @@ class Space(PickleMixin):
                         post_solve = hd["_post_solve"]
                     if "_separate" in hd:
                         separate = hd["_separate"]
-                    if k2 == None:
+                    if k2 is None:
                         self.on_collision(
                             None,
                             None,
