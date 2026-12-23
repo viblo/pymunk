@@ -190,6 +190,12 @@ class Body(PickleMixin, TypingAttrMixing):
         """
 
         def freebody(cp_body: ffi.CData) -> None:
+            # The space keeps its bodies alive, so it is being collected too and
+            # its Python handlers may already be gone.
+            cp_space = lib.cpBodyGetSpace(cp_body)
+            if cp_space != ffi.NULL:
+                lib.cpSpaceClearSeparateFuncs(cp_space)
+
             # remove all shapes on this body from the space
             lib.cpBodyEachShape(cp_body, lib.ext_cpBodyShapeIteratorFunc, ffi.NULL)
 

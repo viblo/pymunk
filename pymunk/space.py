@@ -117,6 +117,10 @@ class Space(PickleMixin):
             freefunc = lib.cpSpaceFree
 
         def spacefree(cp_space: ffi.CData) -> None:
+            # The Python handlers may already be collected here, so removing the
+            # shapes below must not call them.
+            lib.cpSpaceClearSeparateFuncs(cp_space)
+
             cp_shapes: list[Shape] = []
             cp_shapes_h = ffi.new_handle(cp_shapes)
             lib.cpSpaceEachShape(

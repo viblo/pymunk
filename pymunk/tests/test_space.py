@@ -1,5 +1,6 @@
 import copy
 import functools
+import gc
 import io
 import pickle
 import sys
@@ -1389,6 +1390,26 @@ class UnitTestSpace(unittest.TestCase):
                 # Stepping would refresh the handlers and mask a restore bug.
                 restored.remove(next(iter(restored.shapes)))
                 self.assertCountEqual(getattr(restored, "observed"), handler_types)
+
+    def test_separate_not_called_when_space_is_collected(self) -> None:
+        calls: list[Any] = []
+
+        def separate(arbiter: p.Arbiter, space: p.Space, data: Any) -> None:
+            calls.append(data)
+
+        for method in [None, "copy", "deepcopy"]:
+            with self.subTest(method=method):
+                for _ in range(20):
+                    space = make_space()
+                    space.on_collision(1, 2, separate=separate)
+                    space.step(0.01)
+                    if method is not None:
+                        space = clone(space, method)
+                    del space
+                # PyPy can need more than one collection to run all finalizers.
+                for _ in range(3):
+                    gc.collect()
+                self.assertEqual(calls, [])
 
     def test_copied_arbiter_keeps_its_swapped_flag(self) -> None:
         space = settled_pile()

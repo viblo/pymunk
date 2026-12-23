@@ -452,6 +452,17 @@ void cpSpaceAddCachedArbiter(cpSpace *space, cpArbiter *arb)
     cpfree(contacts);
 }
 
+static void clearSeparateFunc(cpCollisionHandler *handler, void *data)
+{
+    handler->separateFunc = cpCollisionHandlerDoNothing.separateFunc;
+}
+
+// Stop separate callbacks from firing, for use when the space is being freed.
+void cpSpaceClearSeparateFuncs(cpSpace *space)
+{
+    cpHashSetEach(space->collisionHandlers, (cpHashSetIteratorFunc)clearSeparateFunc, NULL);
+}
+
 cpArbiter *cpArbiterNew(cpShape *a, cpShape *b)
 {
     cpArbiter *arb = (cpArbiter *)cpcalloc(1, sizeof(struct cpArbiter));
