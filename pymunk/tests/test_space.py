@@ -1376,15 +1376,28 @@ class UnitTestSpace(unittest.TestCase):
             with self.subTest(method=method):
                 self.assertEqual(arbiters(clone(space, method)), saved)
 
+    def test_copied_arbiter_keeps_its_collision_handlers(self) -> None:
+        space = make_space()
+        handler_types = [(1, 2), (2, 1), (1, None), (2, None)]
+        for types in handler_types:
+            space.on_collision(*types, separate=record_data, data=types)
+        space.step(0.01)
 
-class UnitTestSpaceCopyArbiters(unittest.TestCase):
-    def test_a_copied_arbiter_keeps_its_swapped_flag(self) -> None:
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                restored = clone(space, method)
+                # Stepping would refresh the handlers and mask a restore bug.
+                restored.remove(next(iter(restored.shapes)))
+                self.assertCountEqual(getattr(restored, "observed"), handler_types)
+
+    def test_copied_arbiter_keeps_its_swapped_flag(self) -> None:
         space = settled_pile()
         saved = [arb.swapped for arb in space._get_arbiters()]
         self.assertGreater(len(saved), 60)
         for method in ["copy", "deepcopy", "pickle"]:
             with self.subTest(method=method):
-                copied = [arb.swapped for arb in clone(space, method)._get_arbiters()]
+                space_copy = clone(space, method)
+                copied = [arb.swapped for arb in space_copy._get_arbiters()]
                 self.assertEqual(sorted(copied), sorted(saved))
 
 
