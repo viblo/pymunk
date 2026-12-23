@@ -1125,9 +1125,11 @@ class Space(PickleMixin):
         )
 
         _arbs = self._get_arbiters()
+        shapes = {shape._shape: shape for shape in self.shapes} if _arbs else {}
         d["special"].append(
-            ("arbiters", [_arbiter_to_dict(_arb, self) for _arb in _arbs])
+            ("arbiters", [_arbiter_to_dict(_arb, shapes) for _arb in _arbs])
         )
+
         d["special"].append(("solver_mode", self.solver_mode))
         return d
 
