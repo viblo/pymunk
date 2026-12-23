@@ -25,8 +25,8 @@ class Vec2d(ctypes.Structure):
         return cls(arg)
         
     def __init__(self, x_or_pair=None, y = None):
-        if x_or_pair != None:
-            if y == None:
+        if x_or_pair is not None:
+            if y is None:
                 self.x = x_or_pair[0]
                 self.y = x_or_pair[1]
             else:

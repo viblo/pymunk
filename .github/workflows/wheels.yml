@@ -22,15 +22,34 @@ jobs:
         with:
           submodules: true
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Test build support
+        run: |
+          python -m pip install setuptools
+          python -m unittest discover -s tools/tests -v
+
       - name: Build sdist
         run: |
           pipx run build --sdist
           python3 -c "import os,pathlib,glob; pathlib.Path(os.environ['GITHUB_ENV']).write_text('SDIST_PATH=' + glob.glob('dist/*.tar.gz')[0] + '\n')"
 
+      - name: Test pygame integration
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 -m pip install "$SDIST_PATH" pygame
+          cd "$RUNNER_TEMP"
+          python3 -m pymunk.tests -d pygame -f pygame
+
       - name: Build wheels
-        uses: pypa/cibuildwheel@v4.3.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-* cp314t-* cp315-* cp315t-* pp311-* pp312-*"
+          CIBW_TEST_COMMAND: >-
+            python -m pymunk.tests &&
+            python {project}/tools/tests/check_wheel_backend.py
         with:
           package-dir: ${{ env.SDIST_PATH }}
 
@@ -58,9 +77,28 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
-      - uses: pypa/cibuildwheel@v4.3.1
+      - uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_PLATFORM: pyodide
+          CIBW_TEST_COMMAND: >-
+            python -m pymunk.tests &&
+            python {project}/tools/tests/check_wheel_backend.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.63.0
+          npx playwright install --with-deps chromium firefox
+      - name: Check installed wheels in Chromium and Firefox
+        run: |
+          node tools/test_pyodide_wheels.mjs wheelhouse chromium > pyodide-chromium.json
+          node tools/test_pyodide_wheels.mjs wheelhouse firefox > pyodide-firefox.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pyodide-browser-checks
+          path: pyodide-*.json
       - uses: actions/upload-artifact@v7
         if: ${{ github.ref == 'refs/heads/master' }}
         with:
@@ -77,7 +115,7 @@ jobs:
         with:
           submodules: true
       - run: brew upgrade cmake --formula
-      - uses: pypa/cibuildwheel@v4.3.1
+      - uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_PLATFORM: ios
       - uses: actions/upload-artifact@v7

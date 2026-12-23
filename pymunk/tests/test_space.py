@@ -112,15 +112,31 @@ class UnitTestSpace(unittest.TestCase):
 
     def test_solver_mode(self) -> None:
         s = p.Space()
-        self.assertEqual(s.solver_mode, SolverMode.DEFAULT)
+        self.assertEqual(s.solver_mode, SolverMode.BASELINE)
         s.solver_mode = SolverMode.AUTO
         self.assertEqual(s.solver_mode, SolverMode.AUTO)
         from pymunk._chipmunk_cffi import lib
 
-        if lib.cpContactSolverIsAvailable(lib.CP_CONTACT_SOLVER_AVX2):
-            self.assertEqual(
-                lib.cpSpaceGetContactSolver(s._space), lib.CP_CONTACT_SOLVER_AVX2
-            )
+        expected = lib.CP_CONTACT_SOLVER_BASELINE
+        for backend in (lib.CP_CONTACT_SOLVER_AVX2, lib.CP_CONTACT_SOLVER_WASM_SIMD, lib.CP_CONTACT_SOLVER_NEON):
+            if lib.cpContactSolverIsAvailable(backend):
+                expected = backend
+                break
+        self.assertEqual(lib.cpSpaceGetContactSolver(s._space), expected)
+        s.solver_mode = SolverMode.BASELINE
+        self.assertEqual(lib.cpSpaceGetContactSolver(s._space), lib.CP_CONTACT_SOLVER_BASELINE)
+
+    def test_solver_mode_copy_pickle(self) -> None:
+        from pymunk._chipmunk_cffi import lib
+
+        for mode in (SolverMode.BASELINE, SolverMode.AUTO):
+            with self.subTest(mode=mode):
+                s = p.Space()
+                s.solver_mode = mode
+                expected = lib.cpSpaceGetContactSolver(s._space)
+                for clone in (s.copy(), pickle.loads(pickle.dumps(s))):
+                    self.assertEqual(clone.solver_mode, mode)
+                    self.assertEqual(lib.cpSpaceGetContactSolver(clone._space), expected)
 
     def testSpatialHash(self) -> None:
         s = p.Space()
@@ -228,7 +244,7 @@ class UnitTestSpace(unittest.TestCase):
             self.assertEqual(
                 hit is not None,
                 test["hit"],
-                "Got {}!=None, expected {} for test: {}".format(hit, test["hit"], test),
+                "Got {} is not None, expected {} for test: {}".format(hit, test["hit"], test),
             )
 
     def testPointQuery(self) -> None:
@@ -382,7 +398,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r2), 2
 
         r3 = s.point_query_nearest((0, 0), 10, p.ShapeFilter())
-        assert r3 != None
+        assert r3 is not None
         self.assertEqual(r3.shape, s1)
 
         r4 = s.shape_query(p.Circle(p.Body(body_type=p.Body.KINEMATIC), 10))
@@ -392,7 +408,7 @@ class UnitTestSpace(unittest.TestCase):
         assert len(r5), 2
 
         r6 = s.segment_query_first((0, 0), (10, 0), 1, p.ShapeFilter())
-        assert r6 != None
+        assert r6 is not None
         self.assertEqual(r6.shape, s1)
 
     def testReindexShape(self) -> None:

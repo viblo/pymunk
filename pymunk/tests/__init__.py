@@ -38,18 +38,18 @@ testing Pymunk features.
 
 import doctest
 import faulthandler
-import logging
 import os
 import os.path
 import platform
 import sys
 import unittest
-from typing import Any, Iterator
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 from . import doctests
 
 
-def run_tests(filter: str = "", with_dependencies: list[str] = []) -> bool:
+def run_tests(filter: str = "", with_dependencies: Sequence[str] = ()) -> bool:
     """Run the Pymunk test suite."""
 
     faulthandler.enable()
@@ -63,7 +63,7 @@ def run_tests(filter: str = "", with_dependencies: list[str] = []) -> bool:
         print(
             f"on {platform.system()} {platform.machine()} using cffi {cffi.__version__}"
         )
-    except:
+    except ImportError:
         pass
     print()
 
@@ -72,11 +72,16 @@ def run_tests(filter: str = "", with_dependencies: list[str] = []) -> bool:
             if unittest.suite._isnotsuite(test):  # type: ignore
                 yield test
             else:
-                for t in list_of_tests_gen(test):
-                    yield t
+                yield from list_of_tests_gen(test)
 
     path = os.path.dirname(os.path.abspath(__file__))
-    suite = unittest.TestLoader().discover(path)
+    loader = unittest.TestLoader()
+    suite = loader.discover(path)
+    if "pygame" in with_dependencies:
+        # Optional test modules stay outside the default test*.py discovery.
+        from . import pygame_util_tests
+
+        suite.addTests(loader.loadTestsFromModule(pygame_util_tests))
 
     doctests.load_tests(suite, with_dependencies)
 

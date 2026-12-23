@@ -761,7 +761,7 @@ if __name__ == "__main__":
 
         bench_cls = [bench for bench in benchmarks if bench.__name__ == name][0]
 
-        if args.size == None:
+        if args.size is None:
             sizes = [bench_cls.default_size]
             print(f"Using default size {sizes[0]}. Use -s 1 to run all sizes")
         elif args.size == -1:

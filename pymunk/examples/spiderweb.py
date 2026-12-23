@@ -111,7 +111,7 @@ mouse_body = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
 def on_mouse_press(x, y, button, modifiers):
     mouse_body.position = Vec2d(x, y)
     hit = space.point_query_nearest((x, y), 10, pymunk.ShapeFilter())
-    if hit != None:
+    if hit is not None:
         global selected
         body = hit.shape.body
         rest_length = mouse_body.position.get_distance(body.position)
@@ -126,7 +126,7 @@ def on_mouse_press(x, y, button, modifiers):
 @window.event
 def on_mouse_release(x, y, button, modifiers):
     global selected
-    if selected != None:
+    if selected is not None:
         space.remove(selected)
         selected = None
 

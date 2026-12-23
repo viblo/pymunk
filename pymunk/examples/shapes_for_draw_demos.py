@@ -20,11 +20,12 @@ def fill_space(space, custom_color=(255, 255, 0, 255)):
     ]
     space.add(*segments)
 
-    b = pymunk.Body(body_type=pymunk.Body.STATIC)
-    b.position = (40, 630)
-    b.angle = 3.14 / 7
-    s = pymunk.Segment(b, (-30, 0), (30, 0), 2)
-    space.add(b, s)
+    for angle in (3.14 / 7, -3.14 / 7):
+        b = pymunk.Body(body_type=pymunk.Body.STATIC)
+        b.position = (40, 630)
+        b.angle = angle
+        s = pymunk.Segment(b, (-30, 0), (30, 0), 2)
+        space.add(b, s)
 
     # Static Circles
     b = pymunk.Body(body_type=pymunk.Body.STATIC)
@@ -89,11 +90,12 @@ def fill_space(space, custom_color=(255, 255, 0, 255)):
     ]
     space.add(b, *segments)
 
-    b = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
-    b.position = (210, 630)
-    b.angle = 3.14 / 7
-    s = pymunk.Segment(b, (-30, 0), (30, 0), 2)
-    space.add(b, s)
+    for angle in (3.14 / 7, -3.14 / 7):
+        b = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
+        b.position = (210, 630)
+        b.angle = angle
+        s = pymunk.Segment(b, (-30, 0), (30, 0), 2)
+        space.add(b, s)
 
     # Kinematic Circles
     b = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
@@ -157,11 +159,12 @@ def fill_space(space, custom_color=(255, 255, 0, 255)):
     ]
     space.add(b, *segments)
 
-    b = pymunk.Body(1, 1)
-    b.position = (380, 630)
-    b.angle = 3.14 / 7
-    s = pymunk.Segment(b, (-30, 0), (30, 0), 7)
-    space.add(b, s)
+    for angle in (3.14 / 7, -3.14 / 7):
+        b = pymunk.Body(1, 1)
+        b.position = (380, 630)
+        b.angle = angle
+        s = pymunk.Segment(b, (-30, 0), (30, 0), 7)
+        space.add(b, s)
 
     # Dynamic Circles
     b = pymunk.Body(1, 1)
