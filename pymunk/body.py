@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from .shapes import Shape
     from .space import Space
 
-from ._chipmunk_cffi import ffi, lib
+from ._chipmunk_cffi import _prepare_space_teardown, ffi, lib
 from ._pickle import PickleMixin, _State
 from ._typing_attr import TypingAttrMixing
 from ._weakkeysview import WeakKeysView
@@ -190,11 +190,10 @@ class Body(PickleMixin, TypingAttrMixing):
         """
 
         def freebody(cp_body: ffi.CData) -> None:
-            # The space keeps its bodies alive, so it is being collected too and
-            # its Python handlers may already be gone.
+            # The space keeps its bodies alive, so it is being collected too.
             cp_space = lib.cpBodyGetSpace(cp_body)
             if cp_space != ffi.NULL:
-                lib.cpSpaceClearSeparateFuncs(cp_space)
+                _prepare_space_teardown(cp_space)
 
             # remove all shapes on this body from the space
             lib.cpBodyEachShape(cp_body, lib.ext_cpBodyShapeIteratorFunc, ffi.NULL)

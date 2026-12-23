@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from .body import Body
     from .space import Space
 
-from ._chipmunk_cffi import ffi
+from ._chipmunk_cffi import _prepare_space_teardown, ffi
 from ._chipmunk_cffi import lib as cp
 from ._pickle import PickleMixin, _State
 from ._typing_attr import TypingAttrMixing
@@ -61,9 +61,8 @@ class Shape(PickleMixin, TypingAttrMixing):
         def shapefree(cp_shape: ffi.CData) -> None:
             cp_space = cp.cpShapeGetSpace(cp_shape)
             if cp_space != ffi.NULL:
-                # The space keeps its shapes alive, so it is being collected too
-                # and its Python handlers may already be gone.
-                cp.cpSpaceClearSeparateFuncs(cp_space)
+                # The space keeps its shapes alive, so it is being collected too.
+                _prepare_space_teardown(cp_space)
                 cp.cpSpaceRemoveShape(cp_space, cp_shape)
 
             # cp_body = cp.cpShapeGetBody(cp_shape)
