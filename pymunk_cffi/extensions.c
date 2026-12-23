@@ -400,7 +400,7 @@ static inline cpCollisionHandler *
 cpSpaceLookupHandler(cpSpace *space, cpCollisionType a, cpCollisionType b)
 {
     cpCollisionType types[] = {a, b};
-    cpCollisionHandler *handler = (cpCollisionHandler *)cpHashSetFind(space->collisionHandlers, CP_HASH_PAIR(a, b), types);
+    cpCollisionHandler *handler = (cpCollisionHandler *)cpHashSetFind(space->collisionHandlers, CP_HASH_PAIR_ORDERED(a, b), types);
     return (handler ? handler : &cpCollisionHandlerDoNothing);
 }
 
