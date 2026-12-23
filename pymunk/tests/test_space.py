@@ -1368,8 +1368,6 @@ class UnitTestSpace(unittest.TestCase):
         self.assertEqual(j.a, b)
         self.assertEqual(j.b.body_type, p.Body.STATIC)
 
-
-class UnitTestSpaceCopyArbiters(unittest.TestCase):
     def test_every_arbiter_survives_a_copy(self) -> None:
         space = settled_pile()
         saved = arbiters(space)
