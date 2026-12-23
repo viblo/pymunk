@@ -36,6 +36,24 @@ class UnitTestBody(unittest.TestCase):
                     self.assertEqual(restored.angle, body.angle)
                     self.assertEqual(restored.center_of_gravity, body.center_of_gravity)
 
+    def test_center_of_gravity_keeps_position(self) -> None:
+        for body_type in (p.Body.DYNAMIC, p.Body.KINEMATIC, p.Body.STATIC):
+            for angle in (0, 0.4):
+                with self.subTest(body_type=body_type, angle=angle):
+                    body = p.Body(2, 9, body_type=body_type)
+                    body.position = (10, 11)
+                    body.angle = angle
+                    corner = body.local_to_world((5, 6))
+
+                    for cog in (2, 3), (-4, 1), (-4, 1), (0, 0):
+                        body.center_of_gravity = cog
+                        p.Body.update_position(body, 0.1)
+                        self.assertAlmostEqual(body.position.x, 10)
+                        self.assertAlmostEqual(body.position.y, 11)
+                        self.assertEqual(body.angle, angle)
+                        self.assertAlmostEqual(body.local_to_world((5, 6)).x, corner.x)
+                        self.assertAlmostEqual(body.local_to_world((5, 6)).y, corner.y)
+
     def test_properties(self) -> None:
         b = p.Body(10, 100)
         self.assertEqual(b.mass, 10)
