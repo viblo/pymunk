@@ -13,7 +13,7 @@ from pymunk.space_debug_draw_options import SpaceDebugDrawOptions
 
 from . import _version
 from ._callbacks import *
-from ._chipmunk_cffi import ffi, lib
+from ._chipmunk_cffi import _prepare_space_teardown, ffi, lib
 from ._collision_handler import CollisionHandler, _CollisionCallback
 from ._pickle import PickleMixin, _State
 from .arbiter import _arbiter_from_dict, _arbiter_to_dict
@@ -117,6 +117,8 @@ class Space(PickleMixin):
             freefunc = lib.cpSpaceFree
 
         def spacefree(cp_space: ffi.CData) -> None:
+            _prepare_space_teardown(cp_space)
+
             cp_shapes: list[Shape] = []
             cp_shapes_h = ffi.new_handle(cp_shapes)
             lib.cpSpaceEachShape(
@@ -726,7 +728,8 @@ class Space(PickleMixin):
               first time this step. To ensure that begin()/separate() are
               always called in balanced pairs, it will also be called when
               removing a shape while its in contact with something or when
-              de-allocating the space.
+              de-allocating the space. (On PyPy it is not called when
+              de-allocating the space.)
 
         From each callback you can set process_collision on the Arbiter,
         which decides if the collision should be processed or not.

@@ -1,7 +1,9 @@
 import copy
 import functools
+import gc
 import io
 import pickle
+import platform
 import sys
 import unittest
 from collections.abc import Sequence
@@ -1375,6 +1377,55 @@ class UnitTestSpace(unittest.TestCase):
         for method in ["copy", "deepcopy", "pickle"]:
             with self.subTest(method=method):
                 self.assertEqual(arbiters(clone(space, method)), saved)
+
+    def test_copied_arbiter_keeps_its_collision_handlers(self) -> None:
+        space = make_space()
+        handler_types = [(1, 2), (2, 1), (1, None), (2, None)]
+        for types in handler_types:
+            space.on_collision(*types, separate=record_data, data=types)
+        space.step(0.01)
+
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                restored = clone(space, method)
+                # Stepping would refresh the handlers and mask a restore bug.
+                restored.remove(next(iter(restored.shapes)))
+                self.assertCountEqual(getattr(restored, "observed"), handler_types)
+
+    def test_separate_when_space_is_collected(self) -> None:
+        calls: list[Any] = []
+
+        def separate(arbiter: p.Arbiter, space: p.Space, data: Any) -> None:
+            calls.append(data)
+
+        # The number of spaces with a contact that each method creates.
+        for method, spaces in [(None, 1), ("copy", 2), ("deepcopy", 2)]:
+            with self.subTest(method=method):
+                calls.clear()
+                for _ in range(20):
+                    space = make_space()
+                    space.on_collision(1, 2, separate=separate)
+                    space.step(0.01)
+                    if method is not None:
+                        space = clone(space, method)
+                    del space
+                # PyPy can need more than one collection to run all finalizers.
+                for _ in range(3):
+                    gc.collect()
+                # On PyPy the handlers may be collected before the space, so
+                # separate is not called.
+                is_pypy = platform.python_implementation() == "PyPy"
+                self.assertEqual(len(calls), 0 if is_pypy else 20 * spaces)
+
+    def test_copied_arbiter_keeps_its_swapped_flag(self) -> None:
+        space = settled_pile()
+        saved = [arb.swapped for arb in space._get_arbiters()]
+        self.assertGreater(len(saved), 60)
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                space_copy = clone(space, method)
+                copied = [arb.swapped for arb in space_copy._get_arbiters()]
+                self.assertEqual(sorted(copied), sorted(saved))
 
 
 def f1(*args: Any, **kwargs: Any) -> None:

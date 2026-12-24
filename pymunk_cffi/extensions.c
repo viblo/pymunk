@@ -400,7 +400,7 @@ static inline cpCollisionHandler *
 cpSpaceLookupHandler(cpSpace *space, cpCollisionType a, cpCollisionType b)
 {
     cpCollisionType types[] = {a, b};
-    cpCollisionHandler *handler = (cpCollisionHandler *)cpHashSetFind(space->collisionHandlers, CP_HASH_PAIR(a, b), types);
+    cpCollisionHandler *handler = (cpCollisionHandler *)cpHashSetFind(space->collisionHandlers, CP_HASH_PAIR_ORDERED(a, b), types);
     return (handler ? handler : &cpCollisionHandlerDoNothing);
 }
 
@@ -426,17 +426,18 @@ void cpSpaceAddCachedArbiter(cpSpace *space, cpArbiter *arb)
     // Set handlers to their defaults
     cpCollisionType typeA = a->type, typeB = b->type;
     //cpCollisionHandler *handler = arb->handler = cpSpaceLookupHandler(space, typeA, typeB);
+	// The same handlers and swapped flag cpArbiterUpdate gives an arbiter.
 	arb->handlerAB = cpSpaceLookupHandler(space, typeA, typeB);
 	arb->handlerA = cpSpaceLookupHandler(space, typeA, CP_WILDCARD_COLLISION_TYPE);
 
 	if (typeA != typeB){
 		arb->handlerBA = cpSpaceLookupHandler(space, typeB, typeA);
-		arb->handlerB = cpSpaceLookupHandler(space, typeB, CP_WILDCARD_COLLISION_TYPE);
 	} else{
 		arb->handlerBA = &cpCollisionHandlerDoNothing;
-		arb->handlerB = &cpCollisionHandlerDoNothing;
 	}
-	arb->swapped = (typeA != arb->handlerAB->typeA);
+	arb->handlerB = cpSpaceLookupHandler(space, typeB, CP_WILDCARD_COLLISION_TYPE);
+	// Don't swap for the default handler, which uses the wildcard for type A.
+	arb->swapped = (typeA != arb->handlerAB->typeA && arb->handlerAB->typeA != CP_WILDCARD_COLLISION_TYPE);
 
     // Check if the types match, but don't swap for a default handler which use the wildcard for type A.
     //cpBool swapped = arb->swapped = (typeA != handler->typeA && handler->typeA != CP_WILDCARD_COLLISION_TYPE);
@@ -449,6 +450,17 @@ void cpSpaceAddCachedArbiter(cpSpace *space, cpArbiter *arb)
     cpArrayPush(space->arbiters, arb);
 
     cpfree(contacts);
+}
+
+static void clearSeparateFunc(cpCollisionHandler *handler, void *data)
+{
+    handler->separateFunc = cpCollisionHandlerDoNothing.separateFunc;
+}
+
+// Stop separate callbacks from firing, for use when the space is being freed.
+void cpSpaceClearSeparateFuncs(cpSpace *space)
+{
+    cpHashSetEach(space->collisionHandlers, (cpHashSetIteratorFunc)clearSeparateFunc, NULL);
 }
 
 cpArbiter *cpArbiterNew(cpShape *a, cpShape *b)
