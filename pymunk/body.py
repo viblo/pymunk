@@ -303,7 +303,11 @@ class Body(PickleMixin, TypingAttrMixing):
     @center_of_gravity.setter
     def center_of_gravity(self, cog: tuple[float, float]) -> None:
         assert len(cog) == 2
+        # Munk2D stores the world position of the center of gravity, so the
+        # body position has to be set again to stay the same.
+        pos = lib.cpBodyGetPosition(self._body)
         lib.cpBodySetCenterOfGravity(self._body, cog)
+        lib.cpBodySetPosition(self._body, pos)
 
     @property
     def velocity(self) -> Vec2d:
