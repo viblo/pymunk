@@ -160,11 +160,14 @@ class DrawOptions(pymunk.SpaceDebugDrawOptions):
         p2 = to_pygame(b, self.surface)
 
         r = round(max(1, radius * 2))
+        if r > 2 and p1 == p2:
+            # Rounding can collapse a short segment to a single end cap.
+            pygame.draw.circle(self.surface, fill_color.as_int(), p1, round(radius))
+            return
+
         pygame.draw.lines(self.surface, fill_color.as_int(), False, [p1, p2], r)
         if r > 2:
             orthog = [p2[1] - p1[1], p1[0] - p2[0]]
-            if orthog[0] == 0 and orthog[1] == 0:
-                return
             scale = radius / (orthog[0] * orthog[0] + orthog[1] * orthog[1]) ** 0.5
             orthog[0] = round(orthog[0] * scale)
             orthog[1] = round(orthog[1] * scale)

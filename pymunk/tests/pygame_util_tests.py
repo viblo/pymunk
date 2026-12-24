@@ -22,6 +22,15 @@ class UnitTestPygameUtil(unittest.TestCase):
             if surface.get_at((x, y))[0] > 0
         )
 
+    def test_fat_segment_endpoints_round_to_same_pixel(self) -> None:
+        surface = pygame.Surface((32, 32), pygame.SRCALPHA)
+        options = pygame_util.DrawOptions(surface)
+        color = SpaceDebugColor(255, 255, 255, 255)
+        options.draw_fat_segment((15.8, 16), (16.2, 16), 8, color, color)
+
+        # The two round caps coincide, leaving a disk with the full diameter.
+        self.assertEqual(surface.get_bounding_rect(), pygame.Rect(8, 8, 16, 16))
+
     def test_fat_segment_has_same_width_for_every_diagonal(self) -> None:
         # Mirrored segments must cover the same area, the thickness must not
         # depend on the sign of the slope.
