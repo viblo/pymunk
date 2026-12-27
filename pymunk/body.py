@@ -190,6 +190,14 @@ class Body(PickleMixin, TypingAttrMixing):
         """
 
         def freebody(cp_body: ffi.CData) -> None:
+            cp_space = lib.cpBodyGetSpace(cp_body)
+            if cp_space != ffi.NULL:
+                # If a body is being garbage collected while still attached
+                # to a space, that space must itself be undergoing garbage
+                # collection and we want to avoid calling any collsion
+                # handlers.
+                lib.cpSpaceClearSeparateFuncs(cp_space)
+
             # remove all shapes on this body from the space
             lib.cpBodyEachShape(cp_body, lib.ext_cpBodyShapeIteratorFunc, ffi.NULL)
 
@@ -198,16 +206,9 @@ class Body(PickleMixin, TypingAttrMixing):
                 cp_body, lib.ext_cpBodyConstraintIteratorFunc, ffi.NULL
             )
 
-            cp_space = lib.cpBodyGetSpace(cp_body)
-            # print(cp_space, cp_space == ffi.NULL)
             if cp_space != ffi.NULL:
-                # If a body is being garbage collected while still attached
-                # to a space, that space must itself be undergoing garbage
-                # collection and we want to avoid calling any collsion
-                # handlers.
-                lib.cpSpaceClearSeparateFuncs(cp_space)
-
                 lib.cpSpaceRemoveBody(cp_space, cp_body)
+
             lib.cpBodyFree(cp_body)
 
         if body_type == Body.DYNAMIC:
