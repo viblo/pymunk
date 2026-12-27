@@ -166,7 +166,7 @@ class Space(PickleMixin):
 
         self._locked = False
 
-        self._add_later: set[_AddableObjects] = set()
+        self._add_later: dict[_AddableObjects, None] = {}
         self._remove_later: dict[_AddableObjects, None] = {}
         self._bodies_to_check: set[Body] = set()
         self._solver_mode: SolverMode = SolverMode.BASELINE
@@ -387,7 +387,8 @@ class Space(PickleMixin):
         """
 
         if self._locked:
-            self._add_later.update(objs)
+            for o in objs:
+                self._add_later[o] = None
             return
 
         # add bodies first, since the shapes require their bodies to be
