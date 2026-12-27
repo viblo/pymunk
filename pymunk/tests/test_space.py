@@ -1421,6 +1421,28 @@ class UnitTestSpace(unittest.TestCase):
             gc.collect()
         self.assertEqual(len(calls), 0)
 
+    def test_separate_when_copied_space_is_collected(self) -> None:
+        calls: list[Any] = []
+
+        def separate(arbiter: p.Arbiter, space: p.Space, data: Any) -> None:
+            calls.append(data)
+
+        # The bodies of a copied space can be finalized before its shapes.
+        for _ in range(20):
+            space = p.Space()
+            for x in range(4):
+                body = p.Body(1, 1)
+                body.position = x * 0.5, 0
+                space.add(body, p.Circle(body, 1))
+            space.on_collision(0, 0, separate=separate)
+            space.step(0.001)
+            space = space.copy()
+            del space, body
+        # PyPy can need more than one collection to run all finalizers.
+        for _ in range(3):
+            gc.collect()
+        self.assertEqual(len(calls), 0)
+
 
 def f1(*args: Any, **kwargs: Any) -> None:
     pass

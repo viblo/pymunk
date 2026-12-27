@@ -728,8 +728,8 @@ class Space(PickleMixin):
             - **separate**: Two shapes have just stopped touching for the
               first time this step. To ensure that begin()/separate() are
               always called in balanced pairs, it will also be called when
-              removing a shape while its in contact with something or when
-              de-allocating the space.
+              removing a shape while its in contact with something. It is not
+              called when the space is garbage collected.
 
         From each callback you can set process_collision on the Arbiter,
         which decides if the collision should be processed or not.
