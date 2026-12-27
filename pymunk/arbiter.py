@@ -82,10 +82,10 @@ class Arbiter:
         _set.normal = point_set.normal
 
         if len(point_set.points) == _set.count:
-            for i in range(_set.count):
-                _set.points[i].pointA = point_set.points[0].point_a
-                _set.points[i].pointB = point_set.points[0].point_b
-                _set.points[i].distance = point_set.points[0].distance
+            for i, point in enumerate(point_set.points):
+                _set.points[i].pointA = point.point_a
+                _set.points[i].pointB = point.point_b
+                _set.points[i].distance = point.distance
         else:
             msg = f"Expected {_set.count} points, got {len(point_set.points)} points in point_set"
             raise Exception(msg)
