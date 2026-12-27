@@ -117,6 +117,9 @@ class Space(PickleMixin):
             freefunc = lib.cpSpaceFree
 
         def spacefree(cp_space: ffi.CData) -> None:
+            # Do not call collision handlers (separate) when space is GCed
+            lib.cpSpaceClearSeparateFuncs(cp_space)
+
             cp_shapes: list[Shape] = []
             cp_shapes_h = ffi.new_handle(cp_shapes)
             lib.cpSpaceEachShape(

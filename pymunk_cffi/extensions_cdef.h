@@ -104,4 +104,12 @@ cpFloat defaultSpringForce(cpDampedSpring *spring, cpFloat dist);
 
 cpFloat defaultSpringTorque(cpDampedRotarySpring *spring, cpFloat relativeAngle);
 
+//
+// Functions to help cleanup
+//
+
+static void clearSeparateFunc(void *element, void *data);
+void cpSpaceClearSeparateFuncs(cpSpace *space);
+
+// Other
 static void DoNothing(cpArbiter *arb, cpSpace *space, cpDataPointer data);
