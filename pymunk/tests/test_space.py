@@ -1377,6 +1377,30 @@ class UnitTestSpace(unittest.TestCase):
             with self.subTest(method=method):
                 self.assertEqual(arbiters(clone(space, method)), saved)
 
+    def test_copied_arbiter_keeps_its_collision_handlers(self) -> None:
+        space = make_space()
+        handler_types = [(1, 2), (2, 1), (1, None), (2, None)]
+        for types in handler_types:
+            space.on_collision(*types, separate=record_data, data=types)
+        space.step(0.01)
+
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                restored = clone(space, method)
+                # Stepping would refresh the handlers and mask a restore bug.
+                restored.remove(next(iter(restored.shapes)))
+                self.assertCountEqual(getattr(restored, "observed"), handler_types)
+
+    def test_copied_arbiter_keeps_its_swapped_flag(self) -> None:
+        space = settled_pile()
+        saved = [arb.swapped for arb in space._get_arbiters()]
+        self.assertGreater(len(saved), 60)
+        for method in ["copy", "deepcopy", "pickle"]:
+            with self.subTest(method=method):
+                space_copy = clone(space, method)
+                copied = [arb.swapped for arb in space_copy._get_arbiters()]
+                self.assertEqual(sorted(copied), sorted(saved))
+
 
     def test_separate_when_space_is_collected(self) -> None:
 
@@ -1392,6 +1416,28 @@ class UnitTestSpace(unittest.TestCase):
             space.on_collision(1, 2, separate=separate)
             space.step(0.01)
             del space
+        # PyPy can need more than one collection to run all finalizers.
+        for _ in range(3):
+            gc.collect()
+        self.assertEqual(len(calls), 0)
+
+    def test_separate_when_copied_space_is_collected(self) -> None:
+        calls: list[Any] = []
+
+        def separate(arbiter: p.Arbiter, space: p.Space, data: Any) -> None:
+            calls.append(data)
+
+        # The bodies of a copied space can be finalized before its shapes.
+        for _ in range(20):
+            space = p.Space()
+            for x in range(4):
+                body = p.Body(1, 1)
+                body.position = x * 0.5, 0
+                space.add(body, p.Circle(body, 1))
+            space.on_collision(0, 0, separate=separate)
+            space.step(0.001)
+            space = space.copy()
+            del space, body
         # PyPy can need more than one collection to run all finalizers.
         for _ in range(3):
             gc.collect()
