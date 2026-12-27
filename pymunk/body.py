@@ -194,8 +194,8 @@ class Body(PickleMixin, TypingAttrMixing):
             if cp_space != ffi.NULL:
                 # If a body is being garbage collected while still attached
                 # to a space, that space must itself be undergoing garbage
-                # collection and we want to avoid calling any collision
-                # handlers. This has to be done before the shapes are removed.
+                # collection and we want to avoid calling any collsion
+                # handlers.
                 lib.cpSpaceClearSeparateFuncs(cp_space)
 
             # remove all shapes on this body from the space
@@ -208,6 +208,7 @@ class Body(PickleMixin, TypingAttrMixing):
 
             if cp_space != ffi.NULL:
                 lib.cpSpaceRemoveBody(cp_space, cp_body)
+
             lib.cpBodyFree(cp_body)
 
         if body_type == Body.DYNAMIC:
