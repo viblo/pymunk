@@ -194,12 +194,22 @@ class UnitTestConstraint(unittest.TestCase):
             for type3, type4 in non_supported:
                 with self.assertRaises(AssertionError):
                     a.body_type = type3
-                    a.body_type = type4
+                    b.body_type = type4
 
         for type1, type2 in non_supported:
             a, b = p.Body(4, 5, body_type=type1), p.Body(10, 10, body_type=type2)
             with self.assertRaises(AssertionError):
                 _ = PivotJoint(a, b, (1, 2))
+
+    def test_body_type_change_with_dynamic_body(self) -> None:
+        for swap in (False, True):
+            a = p.Body(4, 5, body_type=p.Body.KINEMATIC)
+            b = p.Body(10, 10)
+            _ = PivotJoint(*((b, a) if swap else (a, b)), (1, 2))
+            a.body_type = p.Body.STATIC
+            self.assertEqual(a.body_type, p.Body.STATIC)
+            a.body_type = p.Body.KINEMATIC
+            self.assertEqual(a.body_type, p.Body.KINEMATIC)
 
     def test_delete(self) -> None:
         a, b = p.Body(1), p.Body(2)
