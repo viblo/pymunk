@@ -332,14 +332,19 @@ def get_arbiter_layout(fields: ArbiterFields) -> Layout:
     return _make_layout(fields, _ARBITER_LAYOUT)
 
 
+def _view(owner: ffi.CData) -> ffi.CData:
+    """Return owner.arr as a pointer that keeps owner alive."""
+    return ffi.gc(owner.arr, lambda _: owner)
+
+
 class Buffer:
     _int_arr: ffi.CData = None
     _float_arr: ffi.CData = None
 
     def __init__(self) -> None:
         """Create a empty BatchData object."""
-        self._float_arr = lib.pmFloatArrayNew(0)
-        self._int_arr = lib.pmIntArrayNew(0)
+        self._float_arr = ffi.gc(lib.pmFloatArrayNew(0), lib.pmFloatArrayFree)
+        self._int_arr = ffi.gc(lib.pmIntArrayNew(0), lib.pmIntArrayFree)
 
         self._int_buf = None
 
@@ -361,7 +366,7 @@ class Buffer:
         """
         arr = self._float_buf
         if arr is None:
-            arr = self._float_arr.arr
+            arr = _view(self._float_arr)
         return ffi.buffer(arr, ffi.sizeof("cpFloat") * self._float_arr.num)
 
     def set_float_buf(self, buffer: Any) -> None:
@@ -380,9 +385,9 @@ class Buffer:
         """
         arr = ffi.from_buffer("cpFloat[]", buffer)
         self._float_buf = arr
-        self._float_arr.arr = arr
-        self._float_arr.max = len(arr)
-        self._float_arr.num = len(arr)
+        self._float_arr = ffi.new(
+            "pmFloatArray *", {"num": len(arr), "max": len(arr), "arr": arr}
+        )
 
     def int_buf(self) -> ffi.buffer:
         """Return a CFFI buffer object of the integer data in the internal
@@ -391,7 +396,7 @@ class Buffer:
         """
         arr = self._int_buf
         if arr is None:
-            arr = self._int_arr.arr
+            arr = _view(self._int_arr)
         return ffi.buffer(arr, ffi.sizeof("uintptr_t") * self._int_arr.num)
 
     def set_int_buf(self, buffer: Any) -> None:
@@ -409,9 +414,9 @@ class Buffer:
         """
         arr = ffi.from_buffer("uintptr_t[]", buffer)
         self._int_buf = arr
-        self._int_arr.arr = arr
-        self._int_arr.max = len(arr)
-        self._int_arr.num = len(arr)
+        self._int_arr = ffi.new(
+            "pmIntArray *", {"num": len(arr), "max": len(arr), "arr": arr}
+        )
 
 
 def get_space_bodies(space: Space, fields: BodyFields, buffers: Buffer) -> None:

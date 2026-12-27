@@ -5,9 +5,11 @@ import platform
 import struct
 import unittest
 import weakref
+from unittest.mock import patch
 
 import pymunk
 import pymunk.batch
+from pymunk._chipmunk_cffi import lib
 
 _BUFFER_TYPES = [
     ("float", "d", "d"),
@@ -16,6 +18,45 @@ _BUFFER_TYPES = [
 
 
 class UnitTestBatch(unittest.TestCase):
+
+    def test_native_arrays_are_freed(self) -> None:
+        for borrow in (False, True):
+            with patch.object(pymunk.batch, "lib", wraps=lib) as calls:
+                data = pymunk.batch.Buffer()
+                if borrow:
+                    for kind, code, _ in _BUFFER_TYPES:
+                        source = array.array(code, [1, 2])
+                        getattr(data, f"set_{kind}_buf")(source)
+                del data
+                gc.collect()
+                calls.pmFloatArrayFree.assert_called_once()
+                calls.pmIntArrayFree.assert_called_once()
+
+    def test_views_keep_native_arrays_alive(self) -> None:
+        space = pymunk.Space()
+        body = pymunk.Body(1, 1)
+        body.position = 3, 4
+        space.add(body)
+        fields = pymunk.batch.BodyFields
+        # Buffer() binds the free functions.
+        with patch.object(pymunk.batch, "lib", wraps=lib) as calls:
+            data = pymunk.batch.Buffer()
+        pymunk.batch.get_space_bodies(space, fields.BODY_ID | fields.POSITION, data)
+        floats, ints = data.float_buf(), data.int_buf()
+
+        del data
+        gc.collect()
+        calls.pmFloatArrayFree.assert_not_called()
+        calls.pmIntArrayFree.assert_not_called()
+        self.assertEqual(list(memoryview(floats).cast("d")), [3, 4])
+        self.assertEqual(list(memoryview(ints).cast("P")), [body.id])
+
+        del floats, ints
+        # PyPy can need one collection per link of the finalizer chain.
+        for _ in range(3):
+            gc.collect()
+        calls.pmFloatArrayFree.assert_called_once()
+        calls.pmIntArrayFree.assert_called_once()
 
     @unittest.skipUnless(
         platform.python_implementation() == "CPython",
