@@ -94,7 +94,6 @@ extern "Python"
 	void ext_cpArbiterIteratorFunc(cpArbiter *arb, void *data);
 }
 void cpSpaceAddCachedArbiter(cpSpace *space, cpArbiter *arb);
-void cpSpaceClearSeparateFuncs(cpSpace *space);
 
 cpArbiter *cpArbiterNew(cpShape *a, cpShape *b);
 typedef struct cpContact cpContact;

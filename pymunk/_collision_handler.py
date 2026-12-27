@@ -135,8 +135,7 @@ class CollisionHandler:
 
         To ensure that begin()/separate() are always called in balanced
         pairs, it will also be called when removing a shape while its in
-        contact with something or when de-allocating the space. (On PyPy it is
-        not called when de-allocating the space.)
+        contact with something or when de-allocating the space.
         """
         return self._separate
 
