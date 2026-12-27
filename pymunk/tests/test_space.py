@@ -1,5 +1,6 @@
 import copy
 import functools
+import gc
 import io
 import pickle
 import sys
@@ -1399,6 +1400,26 @@ class UnitTestSpace(unittest.TestCase):
                 space_copy = clone(space, method)
                 copied = [arb.swapped for arb in space_copy._get_arbiters()]
                 self.assertEqual(sorted(copied), sorted(saved))
+
+
+    def test_separate_when_space_is_collected(self) -> None:
+
+        calls: list[Any] = []
+
+        def separate(arbiter: p.Arbiter, space: p.Space, data: Any) -> None:
+            calls.append(data)
+
+        # The number of spaces with a contact that each method creates.
+
+        for _ in range(20):
+            space = make_space()
+            space.on_collision(1, 2, separate=separate)
+            space.step(0.01)
+            del space
+        # PyPy can need more than one collection to run all finalizers.
+        for _ in range(3):
+            gc.collect()
+        self.assertEqual(len(calls), 0)
 
 
 def f1(*args: Any, **kwargs: Any) -> None:

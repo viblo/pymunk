@@ -500,4 +500,24 @@ void cpMessage(const char *condition, const char *file, int line, int isError, i
 	ext_pyLog(formattedMessage);	
 }
 
+//
+// Functions to help cleanup
+//
+
+static void clearSeparateFunc(void *element, void *data)
+{
+    cpCollisionHandler *handler = (cpCollisionHandler *)element;
+    handler->separateFunc = cpCollisionHandlerDoNothing.separateFunc;
+}
+
+void cpSpaceClearSeparateFuncs(cpSpace *space)
+{
+    clearSeparateFunc(&space->globalHandler, NULL);
+    cpHashSetEach(space->collisionHandlers, clearSeparateFunc, NULL);
+}
+
+//
+// Other
+//
 static void DoNothing(cpArbiter *arb, cpSpace *space, cpDataPointer data){}
+

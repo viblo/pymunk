@@ -165,4 +165,6 @@ cache-keys = [
     { file = "pymunk/**/*.c" },
     { file = "pymunk/**/*.cdef" },
     { file = "pymunk/**/*.h" },
+    { file = "pymunk_cffi/**/*.c" },
+    { file = "pymunk_cffi/**/*.h" },
 ]

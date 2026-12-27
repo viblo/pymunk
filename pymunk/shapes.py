@@ -61,6 +61,12 @@ class Shape(PickleMixin, TypingAttrMixing):
         def shapefree(cp_shape: ffi.CData) -> None:
             cp_space = cp.cpShapeGetSpace(cp_shape)
             if cp_space != ffi.NULL:
+                # If a shape is being garbage collected while still attached
+                # to a space, that space must itself be undergoing garbage
+                # collection and we want to avoid calling any collsion
+                # handlers.
+                cp.cpSpaceClearSeparateFuncs(cp_space)
+
                 cp.cpSpaceRemoveShape(cp_space, cp_shape)
 
             # cp_body = cp.cpShapeGetBody(cp_shape)
