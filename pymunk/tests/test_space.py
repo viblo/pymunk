@@ -1100,6 +1100,28 @@ class UnitTestSpace(unittest.TestCase):
         s.step(0.1)
         self.assertEqual(calls, ["separated"])
 
+    def testPostStepCallbackKeyIsUsedOncePerStep(self) -> None:
+        s = p.Space()
+        a = p.Circle(s.static_body, 1, (10, 0))
+        body = p.Body(1, 1)
+        b = p.Circle(body, 1)
+        s.add(a, body, b, p.Circle(s.static_body, 1))
+        s.step(0.1)
+        added = []
+
+        def remove(space: p.Space, shape: p.Shape) -> None:
+            space.remove(shape)
+
+        def separate(arb: p.Arbiter, space: p.Space, data: Any) -> None:
+            added.append(space.add_post_step_callback(remove, a))
+
+        s.on_collision(separate=separate)
+        s.add_post_step_callback(remove, a)
+        s.add_post_step_callback(remove, b)  # Calls separate after a is removed
+        s.step(0.1)
+        s.step(0.1)
+        self.assertEqual(added, [False])
+
     def testDebugDraw(self) -> None:
         s = p.Space()
 
