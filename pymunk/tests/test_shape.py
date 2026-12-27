@@ -168,6 +168,23 @@ class UnitTestShape(unittest.TestCase):
         self.assertEqual(point.point_b, (-10, 0))
         self.assertEqual(point.distance, -20)
 
+    def test_shapes_collide_not_touching(self) -> None:
+        b1 = p.Body(1, 1)
+        s1 = p.Circle(b1, 5)
+        s1.cache_bb()
+
+        b2 = p.Body(1, 1)
+        b2.position = 30, 0
+        s2 = p.Poly.create_box(b2, (10, 10))
+        s2.cache_bb()
+
+        self.assertEqual(s1.shapes_collide(s2).points, ())
+        self.assertEqual(s2.shapes_collide(s1).points, ())
+
+        b2.position = 9, 0
+        s2.cache_bb()
+        self.assertEqual(len(s1.shapes_collide(s2).points), 1)
+
     def test_pickle(self) -> None:
         b = p.Body(1, 2)
         c = p.Circle(b, 3, (4, 5))
