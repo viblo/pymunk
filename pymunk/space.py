@@ -679,10 +679,13 @@ class Space(PickleMixin):
                 removed.add(to_remove)
                 self._remove(to_remove)
 
-        for key in self._post_step_callbacks:
-            self._post_step_callbacks[key](self)
-
-        self._post_step_callbacks.clear()
+        # Callbacks added by a callback are called in the next step. The keys stay
+        # registered until all callbacks are done, so a key is called once per step.
+        callbacks = list(self._post_step_callbacks.items())
+        for _, callback in callbacks:
+            callback(self)
+        for key, _ in callbacks:
+            del self._post_step_callbacks[key]
 
     def on_collision(
         self,
