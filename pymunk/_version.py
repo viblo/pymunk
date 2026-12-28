@@ -36,5 +36,5 @@ version = "7.4.0"
 
 chipmunk_version = "{}-{}".format(
     ffi.string(cp.cpVersionString).decode("utf-8"),
-    "47e051689dcd747ad0cc329669d0768767279101",
+    "49cbdfbcecb4efd7d2afdba6049011e47476c0c3",
 )
