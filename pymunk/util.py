@@ -146,9 +146,7 @@ def convex_hull(points):
     ### Find lowest rightmost point
     p0 = points[0]
     for p in points[1:]:
-        if p[Y] < p0[Y]:
-            p0 = p
-        elif p[Y] == p0[Y] and p[X] > p0[X]:
+        if p[Y] < p0[Y] or p[Y] == p0[Y] and p[X] > p0[X]:
             p0 = p
     points.remove(p0)
 
@@ -437,14 +435,14 @@ def convexise(triangles):
 
 
 __all__ = [
-    "is_clockwise",
-    "reduce_poly",
-    "convex_hull",
     "calc_area",
     "calc_center",
-    "poly_vectors_around_center",
-    "is_convex",
     "calc_perimeter",
-    "triangulate",
+    "convex_hull",
     "convexise",
+    "is_clockwise",
+    "is_convex",
+    "poly_vectors_around_center",
+    "reduce_poly",
+    "triangulate",
 ]

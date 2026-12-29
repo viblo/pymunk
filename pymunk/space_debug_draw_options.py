@@ -311,10 +311,10 @@ class SpaceDebugDrawOptions:
     def draw_dot(self, size: float, pos: Vec2d, color: SpaceDebugColor) -> None:
         print("draw_dot", (size, pos, color))
 
-    def draw_shape(self, shape: "Shape") -> None:
+    def draw_shape(self, shape: Shape) -> None:
         print("draw_shape", shape)
 
-    def color_for_shape(self, shape: "Shape") -> SpaceDebugColor:
+    def color_for_shape(self, shape: Shape) -> SpaceDebugColor:
         if hasattr(shape, "color"):
             return SpaceDebugColor(*shape.color)
 

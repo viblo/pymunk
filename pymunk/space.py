@@ -7,7 +7,7 @@ import platform
 import weakref
 from collections.abc import Hashable, KeysView
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Callable, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, Union
 
 from pymunk.constraints import Constraint
 from pymunk.shape_filter import ShapeFilter

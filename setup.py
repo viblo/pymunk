@@ -1,12 +1,11 @@
 import json
 import os
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 from setuptools import setup
 from setuptools.command.build_ext import build_ext
 from setuptools.errors import CompileError, ExecError
-
 
 _AVX2_PROBE = """
 #include "chipmunk/chipmunk_types.h"

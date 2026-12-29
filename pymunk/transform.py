@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import math
-from typing import NamedTuple, Union, overload
+from typing import NamedTuple, overload
 
 from .vec2d import Vec2d
 
@@ -55,14 +57,14 @@ class Transform(NamedTuple):
     @overload
     def __matmul__(
         self, other: tuple[float, float, float, float, float, float]
-    ) -> "Transform": ...
+    ) -> Transform: ...
 
     def __matmul__(
         self,
-        other: Union[
-            tuple[float, float], tuple[float, float, float, float, float, float]
-        ],
-    ) -> Union[Vec2d, "Transform"]:
+        other:
+            tuple[float, float] | tuple[float, float, float, float, float, float]
+        ,
+    ) -> Vec2d | Transform:
         """Multiply this transform with a Transform, Vec2d or tuple of size 2
         or 6.
 
@@ -115,7 +117,7 @@ class Transform(NamedTuple):
             )
 
     @staticmethod
-    def identity() -> "Transform":
+    def identity() -> Transform:
         """The identity transform
 
         Example:
@@ -134,7 +136,7 @@ class Transform(NamedTuple):
         """
         return Transform(1, 0, 0, 1, 0, 0)
 
-    def translated(self, x: float, y: float) -> "Transform":
+    def translated(self, x: float, y: float) -> Transform:
         """Translate this Transform and return the result.
 
         Example:
@@ -144,7 +146,7 @@ class Transform(NamedTuple):
         """
         return self @ Transform.translation(x, y)
 
-    def scaled(self, s: float) -> "Transform":
+    def scaled(self, s: float) -> Transform:
         """Scale this Transform and return the result.
 
         Example:
@@ -154,7 +156,7 @@ class Transform(NamedTuple):
         """
         return self @ Transform.scaling(s)
 
-    def rotated(self, t: float) -> "Transform":
+    def rotated(self, t: float) -> Transform:
         """Rotate this Transform and return the result.
 
         >>> '%.2f, %.2f, %.2f, %.2f, %.2f, %.2f' % Transform.rotation(1).rotated(0.5)
@@ -164,7 +166,7 @@ class Transform(NamedTuple):
         """
         return self @ Transform.rotation(t)
 
-    def inverted(self) -> "Transform":
+    def inverted(self) -> Transform:
         """Invert this Transform and return the result
 
         >>> t = Transform.translation(3,4).scaled(2)
@@ -195,7 +197,7 @@ class Transform(NamedTuple):
         return Transform(inv_a, inv_b, inv_c, inv_d, inv_tx, inv_ty)
 
     @staticmethod
-    def translation(x: float, y: float) -> "Transform":
+    def translation(x: float, y: float) -> Transform:
         """A translation transform
 
         Example to translate (move) by 3 on x and 5 in y axis:
@@ -216,7 +218,7 @@ class Transform(NamedTuple):
 
     # split into scale and scale_non-uniform
     @staticmethod
-    def scaling(s: float) -> "Transform":
+    def scaling(s: float) -> Transform:
         """A scaling transform
 
         Example to scale 4x:
@@ -236,7 +238,7 @@ class Transform(NamedTuple):
         return Transform(a=s, d=s)
 
     @staticmethod
-    def rotation(t: float) -> "Transform":
+    def rotation(t: float) -> Transform:
         """A rotation transform
 
         Example to rotate by 1 rad:
