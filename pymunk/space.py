@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 __docformat__ = "reStructuredText"
 
 import math
@@ -156,12 +158,12 @@ class Space(PickleMixin):
             Any, CollisionHandler
         ] = {}  # To prevent the gc to collect the callbacks.
 
-        self._post_step_callbacks: dict[Any, Callable[["Space"], None]] = {}
+        self._post_step_callbacks: dict[Any, Callable[[Space], None]] = {}
         self._removed_shapes: dict[Shape, None] = {}
 
         self._shapes: dict[Shape, None] = {}
         self._bodies: dict[Body, None] = {}
-        self._static_body: Optional[Body] = None
+        self._static_body: Body | None = None
         self._constraints: dict[Constraint, None] = {}
 
         self._locked = False
@@ -405,7 +407,7 @@ class Space(PickleMixin):
             elif isinstance(o, Constraint):
                 self._add_constraint(o)
             else:
-                raise Exception(f"Unsupported type  {type(o)} of {o}.")
+                raise TypeError(f"Unsupported type  {type(o)} of {o}.")
 
     def remove(self, *objs: _AddableObjects) -> None:
         """Remove one or many shapes, bodies or constraints from the space
@@ -452,9 +454,9 @@ class Space(PickleMixin):
             elif isinstance(o, Constraint):
                 self._remove_constraint(o)
             else:
-                raise Exception(f"Unsupported type  {type(o)} of {o}.")
+                raise TypeError(f"Unsupported type  {type(o)} of {o}.")
 
-    def _add_shape(self, shape: "Shape") -> None:
+    def _add_shape(self, shape: Shape) -> None:
         """Adds a shape to the space"""
         assert shape not in self._shapes, "Shape already added to space."
         assert shape.space is None, (
@@ -469,7 +471,7 @@ class Space(PickleMixin):
         self._shapes[shape] = None
         lib.cpSpaceAddShape(self._space, shape._shape)
 
-    def _add_body(self, body: "Body") -> None:
+    def _add_body(self, body: Body) -> None:
         """Adds a body to the space"""
         assert body not in self._bodies, "Body already added to this space."
         assert body.space is None, "Body already added to another space."
@@ -479,7 +481,7 @@ class Space(PickleMixin):
         self._bodies_to_check.add(body)
         lib.cpSpaceAddBody(self._space, body._body)
 
-    def _add_constraint(self, constraint: "Constraint") -> None:
+    def _add_constraint(self, constraint: Constraint) -> None:
         """Adds a constraint to the space"""
         assert constraint not in self._constraints, "Constraint already added to space."
 
@@ -491,7 +493,7 @@ class Space(PickleMixin):
         self._constraints[constraint] = None
         lib.cpSpaceAddConstraint(self._space, constraint._constraint)
 
-    def _remove_shape(self, shape: "Shape") -> None:
+    def _remove_shape(self, shape: Shape) -> None:
         """Removes a shape from the space"""
         assert shape in self._shapes, "shape not in space, already removed?"
         self._removed_shapes[shape] = None
@@ -501,7 +503,7 @@ class Space(PickleMixin):
             lib.cpSpaceRemoveShape(self._space, shape._shape)
         del self._shapes[shape]
 
-    def _remove_body(self, body: "Body") -> None:
+    def _remove_body(self, body: Body) -> None:
         """Removes a body from the space"""
         assert body in self._bodies, "body not in space, already removed?"
         body._space = None
@@ -512,7 +514,7 @@ class Space(PickleMixin):
             lib.cpSpaceRemoveBody(self._space, body._body)
         del self._bodies[body]
 
-    def _remove_constraint(self, constraint: "Constraint") -> None:
+    def _remove_constraint(self, constraint: Constraint) -> None:
         """Removes a constraint from the space"""
         assert constraint in self._constraints, (
             "constraint not in space, already removed?"
@@ -689,12 +691,12 @@ class Space(PickleMixin):
 
     def on_collision(
         self,
-        collision_type_a: Optional[int] = None,
-        collision_type_b: Optional[int] = None,
-        begin: Optional[_CollisionCallback] = None,
-        pre_solve: Optional[_CollisionCallback] = None,
-        post_solve: Optional[_CollisionCallback] = None,
-        separate: Optional[_CollisionCallback] = None,
+        collision_type_a: int | None = None,
+        collision_type_b: int | None = None,
+        begin: _CollisionCallback | None = None,
+        pre_solve: _CollisionCallback | None = None,
+        post_solve: _CollisionCallback | None = None,
+        separate: _CollisionCallback | None = None,
         data: Any = None,
     ) -> None:
         """Set callbacks that will be called during the 4 phases of collision
@@ -789,7 +791,6 @@ class Space(PickleMixin):
         elif separate is not None:
             ch.separate = separate
             ch.data["separate"] = data
-        return
 
     def add_post_step_callback(
         self,
@@ -832,7 +833,7 @@ class Space(PickleMixin):
         if key in self._post_step_callbacks:
             return False
 
-        def f(x: "Space") -> None:
+        def f(x: Space) -> None:
             callback_function(self, key, *args, **kwargs)
 
         self._post_step_callbacks[key] = f
@@ -877,7 +878,7 @@ class Space(PickleMixin):
 
     def point_query_nearest(
         self, point: tuple[float, float], max_distance: float, shape_filter: ShapeFilter
-    ) -> Optional[PointQueryInfo]:
+    ) -> PointQueryInfo | None:
         """Query space at point the nearest shape within the given distance
         range.
 
@@ -966,7 +967,7 @@ class Space(PickleMixin):
         end: tuple[float, float],
         radius: float,
         shape_filter: ShapeFilter,
-    ) -> Optional[SegmentQueryInfo]:
+    ) -> SegmentQueryInfo | None:
         """Query space along the line segment from start to end with the
         given radius.
 
@@ -998,7 +999,7 @@ class Space(PickleMixin):
             )
         return None
 
-    def bb_query(self, bb: "BB", shape_filter: ShapeFilter) -> list[Shape]:
+    def bb_query(self, bb: BB, shape_filter: ShapeFilter) -> list[Shape]:
         """Query space to find all shapes near bb.
 
         The filter is applied to the query and follows the same rules as the
@@ -1093,7 +1094,7 @@ class Space(PickleMixin):
         This method allows the usage of the :mod:`copy` and :mod:`pickle`
         modules with this class.
         """
-        d = super(Space, self).__getstate__()
+        d = super().__getstate__()
 
         d["special"].append(("pymunk_version", _version.version))
         # bodies needs to be added to the state before their shapes.
@@ -1224,6 +1225,5 @@ class Space(PickleMixin):
                     # lib.cpSpaceTest(self._space)
                     _arbiter = _arbiter_from_dict(d, self)
                     lib.cpSpaceAddCachedArbiter(self._space, _arbiter)
-            elif k == "solver_mode":
-                if self.solver_mode != v:
+            elif k == "solver_mode" and self.solver_mode != v:
                     self.solver_mode = v
