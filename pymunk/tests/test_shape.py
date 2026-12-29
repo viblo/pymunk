@@ -350,6 +350,31 @@ class UnitTestSegment(unittest.TestCase):
         self.assertEqual(c.b, c2.b)
         self.assertEqual(c.radius, c2.radius)
 
+    def test_copy_mass_without_area(self) -> None:
+        s = p.Space()
+        b = p.Body()
+        c = p.Segment(b, (0, 0), (10, 0), 0)
+        c.mass = 5
+        s.add(b, c)
+
+        for c2 in (c.copy(), pickle.loads(pickle.dumps(c))):
+            self.assertEqual(c2.mass, 5)
+            self.assertEqual(c2.moment, c.moment)
+
+        s2 = s.copy()
+        [b2] = s2.bodies
+        self.assertEqual(b2.mass, 5)
+        s2.step(0.1)
+
+    def test_copy_density(self) -> None:
+        c = p.Segment(None, (0, 0), (10, 0), 2)
+        c.density = 3
+
+        c2 = c.copy()
+
+        self.assertAlmostEqual(c2.density, 3)
+        self.assertAlmostEqual(c2.mass, c.mass)
+
 
 class UnitTestPoly(unittest.TestCase):
     def test_init(self) -> None:
