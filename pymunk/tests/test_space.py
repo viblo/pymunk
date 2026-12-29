@@ -218,6 +218,31 @@ class UnitTestSpace(unittest.TestCase):
 
         self.assertRaises(AssertionError, s1.add, c1)
 
+    def test_add_constraint_to_another_space(self) -> None:
+        s1 = p.Space()
+        s2 = p.Space()
+        b1 = p.Body(1, 2)
+        b2 = p.Body(1, 2)
+        b2.position = (10, 0)
+        joint = p.PinJoint(b1, b2)
+        s1.add(b1, b2, joint)
+
+        with self.assertRaisesRegex(
+            AssertionError, "Constraint already added to another space"
+        ):
+            s2.add(joint)
+
+        self.assertEqual(list(s1.constraints), [joint])
+        self.assertEqual(list(s2.constraints), [])
+        s1.step(0.01)
+
+        # Moving the joint to another space is valid after removing it first.
+        s1.remove(joint, b1, b2)
+        s2.add(b1, b2, joint)
+        self.assertEqual(list(s1.constraints), [])
+        self.assertEqual(list(s2.constraints), [joint])
+        s2.step(0.01)
+
     def testPointQueryNearestWithShapeFilter(self) -> None:
         s = p.Space()
         b1 = p.Body(1, 1)
