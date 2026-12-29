@@ -52,6 +52,7 @@ Example::
 >>> s.add(c)
 
 """
+from __future__ import annotations
 
 __docformat__ = "reStructuredText"
 
@@ -69,7 +70,7 @@ __all__ = [
     "SlideJoint",
 ]
 
-from typing import TYPE_CHECKING, Any, Callable, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:
     from .space import Space
@@ -82,9 +83,9 @@ from .vec2d import Vec2d
 
 _TorqueFunc = Callable[["DampedRotarySpring", float], float]
 _ForceFunc = Callable[["DampedSpring", float], float]
+_SolveFunc = Callable[["Constraint", "Space"], None]
 
-
-class Constraint(PickleMixin, TypingAttrMixing, object):
+class Constraint(PickleMixin, TypingAttrMixing):
     """Base class of all constraints.
 
     You usually don't want to create instances of this class directly, but
@@ -100,16 +101,16 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
     ]
     _pickle_attrs_skip = PickleMixin._pickle_attrs_skip + ["pre_solve", "post_solve"]
 
-    _pre_solve_func: Optional[Callable[["Constraint", "Space"], None]] = None
-    _post_solve_func: Optional[Callable[["Constraint", "Space"], None]] = None
+    _pre_solve_func: _SolveFunc | None = None
+    _post_solve_func: _SolveFunc | None = None
 
-    _a: "Body"
-    _b: "Body"
+    _a: Body
+    _b: Body
 
     def __init__(self, constraint: ffi.CData) -> None:
         self._constraint = constraint
 
-    def _init(self, a: "Body", b: "Body", _constraint: Any) -> None:
+    def _init(self, a: Body, b: Body, _constraint: Any) -> None:
         def constraintfree(cp_constraint: ffi.CData) -> None:
             cp_space = lib.cpConstraintGetSpace(cp_constraint)
             if cp_space != ffi.NULL:
@@ -194,12 +195,12 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
         return lib.cpConstraintGetImpulse(self._constraint)
 
     @property
-    def a(self) -> "Body":
+    def a(self) -> Body:
         """The first of the two bodies constrained"""
         return self._a
 
     @property
-    def b(self) -> "Body":
+    def b(self) -> Body:
         """The second of the two bodies constrained"""
         return self._b
 
@@ -209,7 +210,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
         self.b.activate()
 
     @property
-    def pre_solve(self) -> Optional[Callable[["Constraint", "Space"], None]]:
+    def pre_solve(self) -> _SolveFunc | None:
         """The pre-solve function is called before the constraint solver runs.
 
         Note that None can be used to reset it to default value.
@@ -226,7 +227,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
 
     @pre_solve.setter
     def pre_solve(
-        self, func: Optional[Callable[["Constraint", "Space"], None]]
+        self, func: _SolveFunc | None
     ) -> None:
         self._pre_solve_func = func
 
@@ -238,7 +239,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
             )
 
     @property
-    def post_solve(self) -> Optional[Callable[["Constraint", "Space"], None]]:
+    def post_solve(self) -> _SolveFunc | None:
         """The post-solve function is called after the constraint solver runs.
 
         Note that None can be used to reset it to default value.
@@ -254,7 +255,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
 
     @post_solve.setter
     def post_solve(
-        self, func: Optional[Callable[["Constraint", "Space"], None]]
+        self, func: _SolveFunc | None
     ) -> None:
         self._post_solve_func = func
 
@@ -265,7 +266,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
                 self._constraint, lib.ext_cpConstraintPostSolveFunc
             )
 
-    def _set_bodies(self, a: "Body", b: "Body") -> None:
+    def _set_bodies(self, a: Body, b: Body) -> None:
         assert a is not b
         assert a.body_type == Body.DYNAMIC or b.body_type == Body.DYNAMIC, (
             "At least one of the two bodies attached to a constraint must be DYNAMIC."
@@ -281,7 +282,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
         This method allows the usage of the :mod:`copy` and :mod:`pickle`
         modules with this class.
         """
-        d = super(Constraint, self).__getstate__()
+        d = super().__getstate__()
 
         d["special"].append(("_pre_solve_func", self._pre_solve_func))
         d["special"].append(("_post_solve_func", self._post_solve_func))
@@ -294,7 +295,7 @@ class Constraint(PickleMixin, TypingAttrMixing, object):
         This method allows the usage of the :mod:`copy` and :mod:`pickle`
         modules with this class.
         """
-        super(Constraint, self).__setstate__(state)
+        super().__setstate__(state)
 
         for k, v in state["special"]:
             if k == "_pre_solve_func" and v is not None:
@@ -315,8 +316,8 @@ class PinJoint(Constraint):
 
     def __init__(
         self,
-        a: "Body",
-        b: "Body",
+        a: Body,
+        b: Body,
         anchor_a: tuple[float, float] = (0, 0),
         anchor_b: tuple[float, float] = (0, 0),
     ) -> None:
@@ -377,8 +378,8 @@ class SlideJoint(Constraint):
 
     def __init__(
         self,
-        a: "Body",
-        b: "Body",
+        a: Body,
+        b: Body,
         anchor_a: tuple[float, float],
         anchor_b: tuple[float, float],
         min: float,
@@ -442,11 +443,11 @@ class PivotJoint(Constraint):
 
     def __init__(
         self,
-        a: "Body",
-        b: "Body",
-        *args: Union[
-            tuple[float, float], tuple[tuple[float, float], tuple[float, float]]
-        ],
+        a: Body,
+        b: Body,
+        *args:
+            tuple[float, float]| tuple[tuple[float, float], tuple[float, float]]
+        ,
     ) -> None:
         """a and b are the two bodies to connect, and pivot is the point in
         world coordinates of the pivot.
@@ -473,7 +474,7 @@ class PivotJoint(Constraint):
             assert len(args[1]) == 2
             _constraint = lib.cpPivotJointNew2(a._body, b._body, args[0], args[1])
         else:
-            raise Exception(
+            raise ValueError(
                 "You must specify either one pivot point or two anchor points"
             )
 
@@ -514,8 +515,8 @@ class GrooveJoint(Constraint):
 
     def __init__(
         self,
-        a: "Body",
-        b: "Body",
+        a: Body,
+        b: Body,
         groove_a: tuple[float, float],
         groove_b: tuple[float, float],
         anchor_b: tuple[float, float],
@@ -570,7 +571,7 @@ class DampedSpring(Constraint):
     The spring allows you to define the rest length, stiffness and damping.
     """
 
-    _force_func: Optional[_ForceFunc] = None
+    _force_func: _ForceFunc | None = None
 
     _pickle_attrs_init = Constraint._pickle_attrs_init + [
         "anchor_a",
@@ -586,8 +587,8 @@ class DampedSpring(Constraint):
 
     def __init__(
         self,
-        a: "Body",
-        b: "Body",
+        a: Body,
+        b: Body,
         anchor_a: tuple[float, float],
         anchor_b: tuple[float, float],
         rest_length: float,
@@ -668,7 +669,7 @@ class DampedSpring(Constraint):
         lib.cpDampedSpringSetDamping(self._constraint, damping)
 
     @staticmethod
-    def spring_force(spring: "DampedSpring", dist: float) -> float:
+    def spring_force(spring: DampedSpring, dist: float) -> float:
         """Default damped spring force function."""
         return lib.defaultSpringForce(spring._constraint, dist)
 
@@ -715,10 +716,10 @@ class DampedRotarySpring(Constraint):
 
     _pickle_attrs_skip = Constraint._pickle_attrs_skip + ["_torque_func"]
 
-    _torque_func: Optional[_TorqueFunc] = None
+    _torque_func: _TorqueFunc | None = None
 
     def __init__(
-        self, a: "Body", b: "Body", rest_angle: float, stiffness: float, damping: float
+        self, a: Body, b: Body, rest_angle: float, stiffness: float, damping: float
     ) -> None:
         """Like a damped spring, but works in an angular fashion.
 
@@ -762,7 +763,7 @@ class DampedRotarySpring(Constraint):
         lib.cpDampedRotarySpringSetDamping(self._constraint, damping)
 
     @staticmethod
-    def spring_torque(spring: "DampedRotarySpring", relative_angle: float) -> float:
+    def spring_torque(spring: DampedRotarySpring, relative_angle: float) -> float:
         """Default damped rotary spring torque function."""
         return lib.defaultSpringTorque(spring._constraint, relative_angle)
 
@@ -802,7 +803,7 @@ class RotaryLimitJoint(Constraint):
 
     _pickle_attrs_init = Constraint._pickle_attrs_init + ["min", "max"]
 
-    def __init__(self, a: "Body", b: "Body", min: float, max: float) -> None:
+    def __init__(self, a: Body, b: Body, min: float, max: float) -> None:
         """Constrains the relative rotations of two bodies.
 
         min and max are the angular limits in radians. It is implemented so
@@ -836,7 +837,7 @@ class RatchetJoint(Constraint):
 
     _pickle_attrs_general = Constraint._pickle_attrs_general + ["angle"]
 
-    def __init__(self, a: "Body", b: "Body", phase: float, ratchet: float) -> None:
+    def __init__(self, a: Body, b: Body, phase: float, ratchet: float) -> None:
         """Works like a socket wrench.
 
         ratchet is the distance between "clicks", phase is the initial offset
@@ -875,7 +876,7 @@ class GearJoint(Constraint):
 
     _pickle_attrs_init = Constraint._pickle_attrs_init + ["phase", "ratio"]
 
-    def __init__(self, a: "Body", b: "Body", phase: float, ratio: float):
+    def __init__(self, a: Body, b: Body, phase: float, ratio: float):
         """Keeps the angular velocity ratio of a pair of bodies constant.
 
         ratio is always measured in absolute terms. It is currently not
@@ -907,7 +908,7 @@ class SimpleMotor(Constraint):
 
     _pickle_attrs_init = Constraint._pickle_attrs_init + ["rate"]
 
-    def __init__(self, a: "Body", b: "Body", rate: float) -> None:
+    def __init__(self, a: Body, b: Body, rate: float) -> None:
         """Keeps the relative angular velocity of a pair of bodies constant.
 
         rate is the desired relative angular velocity. You will usually want
