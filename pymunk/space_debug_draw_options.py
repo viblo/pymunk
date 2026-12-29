@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 __docformat__ = "reStructuredText"
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, Optional
+from typing import TYPE_CHECKING, ClassVar, NamedTuple
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -190,9 +192,9 @@ class SpaceDebugDrawOptions:
 
     def __exit__(
         self,
-        type: Optional[type[BaseException]],
-        value: Optional[BaseException],
-        traceback: Optional["TracebackType"],
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         pass
 
