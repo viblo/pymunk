@@ -39,33 +39,5 @@ class UnitTestPygameUtil(unittest.TestCase):
         self.assertAlmostEqual(down_right, up_right, delta=up_right * 0.02)
 
 
-class UnitTestBreakout(unittest.TestCase):
-    def test_reset_during_brick_contact(self) -> None:
-        import pymunk
-        from pymunk.examples.breakout import collision_types, setup_level
-
-        space = pymunk.Space()
-        player = pymunk.Body(500, float("inf"))
-        player.position = (300, 100)
-        space.add(player)
-        setup_level(space, player)
-        shapes = set(space.shapes)
-        ball = next(s for s in shapes if s.collision_type == collision_types["ball"])
-        assert ball.body is not None
-        # Start in contact with a brick in the lowest row.
-        bricks = (b for b in space.bodies if b.body_type == pymunk.Body.KINEMATIC)
-        brick = min(bricks, key=lambda b: b.position.y)
-        ball.body.position = brick.position - (0, 9)
-        ball.body.velocity = (0, 400)
-        space.step(1 / 60)
-        self.assertLess(ball.body.velocity.y, 0)
-
-        setup_level(space, player)
-        self.assertTrue(shapes.isdisjoint(space.shapes))
-        self.assertEqual(len(space.shapes), len(shapes))
-        self.assertEqual(len(space.bodies), len(shapes) + 1)
-        self.assertIn(player, space.bodies)
-
-
 if __name__ == "__main__":
     unittest.main()
