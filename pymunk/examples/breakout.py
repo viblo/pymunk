@@ -49,8 +49,8 @@ def setup_level(space, player_body):
 
     # Remove balls and bricks
     for s in list(space.shapes):
-        if s.body.body_type == pymunk.Body.DYNAMIC and s.body not in [player_body]:
-            space.remove(s.body, s)
+        if s.collision_type in (collision_types["ball"], collision_types["brick"]):
+            space.remove(s, s.body)
 
     # Spawn a ball for the player to have something to play with
     spawn_ball(
@@ -73,6 +73,9 @@ def setup_level(space, player_body):
 
     # Make bricks be removed when hit by ball
     def remove_brick(arbiter, space, data):
+        # Resetting the level also separates touching shapes.
+        if arbiter.is_removal:
+            return
         brick_shape = arbiter.shapes[0]
         space.remove(brick_shape, brick_shape.body)
 
@@ -111,6 +114,7 @@ def main():
     bottom.sensor = True
     bottom.collision_type = collision_types["bottom"]
     bottom.color = pygame.Color("red")
+    space.add(bottom)
 
     def remove_first(arbiter, space, data):
         ball_shape = arbiter.shapes[0]
