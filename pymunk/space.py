@@ -484,6 +484,9 @@ class Space(PickleMixin):
     def _add_constraint(self, constraint: Constraint) -> None:
         """Adds a constraint to the space"""
         assert constraint not in self._constraints, "Constraint already added to space."
+        assert (
+            lib.cpConstraintGetSpace(constraint._constraint) == ffi.NULL
+        ), "Constraint already added to another space."
 
         assert (
             constraint.a.body_type == Body.DYNAMIC
