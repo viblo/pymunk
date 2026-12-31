@@ -306,7 +306,7 @@ class Vec2d(NamedTuple):
         >>> Vec2d(0, 0).length
         0.0
         """
-        return math.sqrt(self.x**2 + self.y**2)
+        return math.hypot(self.x, self.y)
 
     def scale_to_length(self, length: float) -> "Vec2d":
         """Return a copy of this vector scaled to the given length.
@@ -485,7 +485,7 @@ class Vec2d(NamedTuple):
         True
         """
         assert len(other) == 2
-        return math.sqrt((self.x - other[0]) ** 2 + (self.y - other[1]) ** 2)
+        return math.hypot(self.x - other[0], self.y - other[1])
 
     def get_distance_squared(self, other: tuple[float, float]) -> float:
         """The squared distance between the vector and other vector.
