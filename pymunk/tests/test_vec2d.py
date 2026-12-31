@@ -15,6 +15,15 @@ class UnitTestVec2d(unittest.TestCase):
         with self.assertRaises(AttributeError):
             v.length = 5  # type: ignore
 
+    def test_length_extreme_values(self) -> None:
+        # Squaring first would overflow/underflow for these magnitudes.
+        self.assertAlmostEqual(Vec2d(3e200, 4e200).length / 5e200, 1.0)
+        n = Vec2d(3e200, 4e200).normalized()
+        self.assertAlmostEqual(n.x, 0.6)
+        self.assertAlmostEqual(n.y, 0.8)
+        self.assertEqual(Vec2d(1e-200, 0).normalized(), Vec2d(1.0, 0.0))
+        self.assertAlmostEqual(Vec2d(0, 0).get_distance((3e200, 4e200)) / 5e200, 1.0)
+
     def test_comparison(self) -> None:
         int_vec = Vec2d(3, -2)
         flt_vec = Vec2d(3.0, -2.0)
