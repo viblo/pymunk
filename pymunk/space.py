@@ -130,9 +130,7 @@ class Space(PickleMixin):
 
             for cp_shape in cp_shapes:
                 cp_space = lib.cpShapeGetSpace(cp_shape)
-
                 lib.cpSpaceRemoveShape(cp_space, cp_shape)
-                lib.cpShapeSetBody(cp_shape, ffi.NULL)
 
             cp_constraints: list[Constraint] = []
             cp_constraints_h = ffi.new_handle(cp_constraints)
