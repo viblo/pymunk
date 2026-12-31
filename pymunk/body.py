@@ -572,7 +572,7 @@ class Body(PickleMixin, TypingAttrMixing):
         Cannot be called from a callback.
         """
         if self.space is None:
-            raise Exception("Body not added to space")
+            raise RuntimeError("Body not added to space")
         lib.cpBodySleep(self._body)
 
     def sleep_with_group(self, body: Body) -> None:
@@ -590,7 +590,7 @@ class Body(PickleMixin, TypingAttrMixing):
         state.
         """
         if self.space is None:
-            raise Exception("Body not added to space")
+            raise RuntimeError("Body not added to space")
         lib.cpBodySleepWithGroup(self._body, body._body)
 
     @property

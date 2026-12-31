@@ -1,5 +1,5 @@
 import copy
-from typing import Any, ClassVar, TypeVar
+from typing import Any, ClassVar, Self, TypeVar
 
 T = TypeVar("T", bound="PickleMixin")
 _State = dict[str, list[tuple[str, Any]]]
@@ -57,6 +57,6 @@ class PickleMixin:
         for k, v in state["custom"]:
             self.__setattr__(k, v)
 
-    def copy(self: T) -> T:
+    def copy(self: Self) -> Self:
         """Create a deep copy of this object."""
         return copy.deepcopy(self)

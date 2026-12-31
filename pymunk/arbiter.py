@@ -88,7 +88,7 @@ class Arbiter:
                 _set.points[i].distance = point.distance
         else:
             msg = f"Expected {_set.count} points, got {len(point_set.points)} points in point_set"
-            raise Exception(msg)
+            raise ValueError(msg)
 
         lib.cpArbiterSetContactPointSet(self._arbiter, ffi.addressof(_set))
 
