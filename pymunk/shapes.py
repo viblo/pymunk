@@ -365,10 +365,10 @@ class Shape(PickleMixin, TypingAttrMixing):
         """
         d = super(Shape, self).__getstate__()
 
+        # Density is derived from mass and area, so mass is enough. For a shape
+        # without area density is inf, and setting it would make the mass nan.
         if self.mass > 0:
             d["general"].append(("mass", self.mass))
-        if self.density > 0:
-            d["general"].append(("density", self.density))
 
         return d
 
