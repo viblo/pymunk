@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 __docformat__ = "reStructuredText"
 
 import weakref
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .body import Body
@@ -43,14 +45,14 @@ class Shape(PickleMixin, TypingAttrMixing):
     ]
     _pickle_attrs_skip = PickleMixin._pickle_attrs_skip + ["mass", "density"]
 
-    _space: Optional[weakref.ReferenceType["Space"]] = None
+    _space: weakref.ReferenceType[Space] | None = None
 
-    def __init__(self, shape: "Shape") -> None:
+    def __init__(self, shape: Shape) -> None:
         self._shape = shape
         assert shape.body is not None
-        self._body: Optional[weakref.ReferenceType["Body"]] = weakref.ref(shape.body)
+        self._body: weakref.ReferenceType[Body] | None = weakref.ref(shape.body)
 
-    def _init(self, body: Optional["Body"], _shape: ffi.CData) -> None:
+    def _init(self, body: Body | None, _shape: ffi.CData) -> None:
 
         if body is not None:
             self._body = weakref.ref(body)
@@ -230,7 +232,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         cp.cpShapeSetSurfaceVelocity(self._shape, surface_v)
 
     @property
-    def body(self) -> Optional["Body"]:
+    def body(self) -> Body | None:
         """The body this shape is attached to.
 
         Can be set to None to indicate that this shape doesnt belong to a body.
@@ -241,7 +243,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         return None if ref is None else ref()
 
     @body.setter
-    def body(self, body: Optional["Body"]) -> None:
+    def body(self, body: Body | None) -> None:
         if self.body is not None:
             del self.body._shapes[self]
         cp_body = ffi.NULL if body is None else body._body
@@ -303,7 +305,7 @@ class Shape(PickleMixin, TypingAttrMixing):
 
     def segment_query(
         self, start: tuple[float, float], end: tuple[float, float], radius: float = 0
-    ) -> Optional[SegmentQueryInfo]:
+    ) -> SegmentQueryInfo | None:
         """Check if the line segment from start to end intersects the shape.
 
         Returns None if it does not intersect
@@ -326,7 +328,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         else:
             return None
 
-    def shapes_collide(self, b: "Shape") -> ContactPointSet:
+    def shapes_collide(self, b: Shape) -> ContactPointSet:
         """Get contact information about this shape and shape b.
 
         :rtype: :py:class:`ContactPointSet`
@@ -335,7 +337,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         return ContactPointSet._from_cp(_points)
 
     @property
-    def space(self) -> Optional["Space"]:
+    def space(self) -> Space | None:
         """Get the :py:class:`Space` that shape has been added to (or
         None).
         """
@@ -351,7 +353,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         cp.cpShapeSetHashID(self._shape, v)
 
     @staticmethod
-    def _from_cp_shape(cp_shape: ffi.CData) -> Optional["Shape"]:
+    def _from_cp_shape(cp_shape: ffi.CData) -> Shape | None:
         """Get Pymunk Shape from a Chipmunk Shape pointer"""
         if not bool(cp_shape):
             return None
@@ -363,7 +365,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         This method allows the usage of the :mod:`copy` and :mod:`pickle`
         modules with this class.
         """
-        d = super(Shape, self).__getstate__()
+        d = super().__getstate__()
 
         # Density is derived from mass and area, so mass is enough. For a shape
         # without area density is inf, and setting it would make the mass nan.
@@ -383,7 +385,7 @@ class Circle(Shape):
 
     def __init__(
         self,
-        body: Optional["Body"],
+        body: Body | None,
         radius: float,
         offset: tuple[float, float] = (0, 0),
     ) -> None:
@@ -442,11 +444,11 @@ class Segment(Shape):
     """
 
     _pickle_attrs_init = Shape._pickle_attrs_init + ["a", "b", "radius"]
-    _neighbor_tangents: Optional[tuple[Vec2d, Vec2d]] = None
+    _neighbor_tangents: tuple[Vec2d, Vec2d] | None = None
 
     def __init__(
         self,
-        body: Optional["Body"],
+        body: Body | None,
         a: tuple[float, float],
         b: tuple[float, float],
         radius: float,
@@ -552,9 +554,9 @@ class Poly(Shape):
 
     def __init__(
         self,
-        body: Optional["Body"],
+        body: Body | None,
         vertices: Sequence[tuple[float, float]],
-        transform: Optional[Transform] = None,
+        transform: Transform | None = None,
         radius: float = 0,
     ) -> None:
         """Create a polygon.
@@ -635,8 +637,8 @@ class Poly(Shape):
 
     @staticmethod
     def create_box(
-        body: Optional["Body"], size: tuple[float, float] = (10, 10), radius: float = 0
-    ) -> "Poly":
+        body: Body | None, size: tuple[float, float] = (10, 10), radius: float = 0
+    ) -> Poly:
         """Convenience function to create a box with given width and height.
 
         The boxes will always be centered at the center of gravity of the
@@ -661,7 +663,7 @@ class Poly(Shape):
         return self
 
     @staticmethod
-    def create_box_bb(body: Optional["Body"], bb: BB, radius: float = 0) -> "Poly":
+    def create_box_bb(body: Body | None, bb: BB, radius: float = 0) -> Poly:
         """Convenience function to create a box shape from a :py:class:`BB`.
 
         The boxes will always be centered at the center of gravity of the
@@ -716,7 +718,7 @@ class Poly(Shape):
     def unsafe_set_vertices(
         self,
         vertices: Sequence[tuple[float, float]],
-        transform: Optional[Transform] = None,
+        transform: Transform | None = None,
     ) -> None:
         """Unsafe set the vertices of the poly.
 

@@ -244,7 +244,7 @@ class Body(PickleMixin, TypingAttrMixing):
 
     def __repr__(self) -> str:
         if self.body_type == Body.DYNAMIC:
-            return "Body(%r, %r, Body.DYNAMIC)" % (self.mass, self.moment)
+            return f"Body({self.mass}, {self.moment}, Body.DYNAMIC)"
         elif self.body_type == Body.KINEMATIC:
             return "Body(Body.KINEMATIC)"
         else:

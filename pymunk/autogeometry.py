@@ -36,6 +36,7 @@ a Pymunk Poly or Segment::
 
 
 """
+from __future__ import annotations
 
 __docformat__ = "reStructuredText"
 
@@ -205,11 +206,11 @@ class PolylineSet(Sequence[list[Vec2d]]):
     def __getitem__(self, index: int) -> list[Vec2d]: ...
 
     @overload
-    def __getitem__(self, index: slice) -> "PolylineSet": ...
+    def __getitem__(self, index: slice) -> PolylineSet: ...
 
     def __getitem__(
-        self, index: Union[int, slice]
-    ) -> Union[list[Vec2d], "PolylineSet"]:
+        self, index: int | slice
+    ) -> list[Vec2d] | PolylineSet:
         assert not isinstance(index, slice), "Slice indexing not supported"
         position = index
         if position < 0:
@@ -224,7 +225,7 @@ class PolylineSet(Sequence[list[Vec2d]]):
 
 
 def march_soft(
-    bb: "BB",
+    bb: BB,
     x_samples: int,
     y_samples: int,
     threshold: float,
@@ -264,7 +265,7 @@ def march_soft(
 
 
 def march_hard(
-    bb: "BB",
+    bb: BB,
     x_samples: int,
     y_samples: int,
     threshold: float,
