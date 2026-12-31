@@ -29,12 +29,13 @@ in a full application. The methods contained in this module is opinionated
 about your coordinate system and not very optimized (they use batched
 drawing, but there is probably room for optimizations still).
 """
+from __future__ import annotations
 
 __docformat__ = "reStructuredText"
 
 import math
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 import pyglet
 
@@ -100,9 +101,9 @@ class DrawOptions(pymunk.SpaceDebugDrawOptions):
 
     def __exit__(
         self,
-        type: Optional[type[BaseException]],
-        value: Optional[BaseException],
-        traceback: Optional["TracebackType"],
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         if self.new_batch:
             self.batch.draw()

@@ -109,6 +109,7 @@ See also the NumPy example in planet.py.
 
 
 """
+from __future__ import annotations
 
 __docformat__ = "reStructuredText"
 
@@ -126,7 +127,7 @@ __all__ = [
 
 from enum import Flag
 from operator import index
-from typing import Any, Union
+from typing import Any
 
 from ._chipmunk_cffi import ffi, lib
 from .space import Space
@@ -231,13 +232,13 @@ class Layout:
 
     def __init__(
         self,
-        fields: dict[Union[BodyFields, ArbiterFields], tuple[int, int]],
-        int_fields: frozenset[Union[BodyFields, ArbiterFields]],
+        fields: dict[BodyFields | ArbiterFields, tuple[int, int]],
+        int_fields: frozenset[BodyFields | ArbiterFields],
     ) -> None:
         self.fields = fields
         self._int_fields = int_fields
 
-    def __getitem__(self, field: Union[BodyFields, ArbiterFields]) -> tuple[int, int]:
+    def __getitem__(self, field: BodyFields| ArbiterFields) -> tuple[int, int]:
         """Return the field's (element offset, field size in elements)."""
         return self.fields[field]
 
@@ -260,7 +261,7 @@ class Layout:
         )
 
     def component(
-        self, arr: Any, field: Union[BodyFields, ArbiterFields], component: int = 0
+        self, arr: Any, field: BodyFields | ArbiterFields, component: int = 0
     ) -> Any:
         """Slice one component from every record, using a zero-based index.
 
@@ -282,7 +283,7 @@ class Layout:
 
 
 def _make_layout(
-    fields: Union[BodyFields, ArbiterFields],
+    fields: BodyFields | ArbiterFields,
     spec: tuple[tuple[Any, str, int], ...],
 ) -> Layout:
     offsets = {"float": 0, "int": 0}

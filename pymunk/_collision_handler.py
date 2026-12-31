@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 __docformat__ = "reStructuredText"
 
-from typing import TYPE_CHECKING, Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:
     from .space import Space
@@ -28,7 +30,7 @@ class CollisionHandler:
     called until it's re-awoken.
     """
 
-    def __init__(self, _handler: Any, space: "Space") -> None:
+    def __init__(self, _handler: Any, space: Space) -> None:
         """Initialize a CollisionHandler object from the Chipmunk equivalent
         struct and the Space.
 
@@ -41,10 +43,10 @@ class CollisionHandler:
         self._handler.userData = self._userData
 
         self._space = space
-        self._begin: Optional[_CollisionCallback] = None
-        self._pre_solve: Optional[_CollisionCallback] = None
-        self._post_solve: Optional[_CollisionCallback] = None
-        self._separate: Optional[_CollisionCallback] = None
+        self._begin: _CollisionCallback | None = None
+        self._pre_solve: _CollisionCallback | None = None
+        self._post_solve: _CollisionCallback | None = None
+        self._separate: _CollisionCallback | None = None
 
         self._data: dict[Any, Any] = {}
 
@@ -60,7 +62,7 @@ class CollisionHandler:
         return self._data
 
     @property
-    def begin(self) -> Optional[_CollisionCallback]:
+    def begin(self) -> _CollisionCallback | None:
         """Two shapes just started touching for the first time this step.
 
         ``func(arbiter, space, data)``
@@ -74,7 +76,7 @@ class CollisionHandler:
         return self._begin
 
     @begin.setter
-    def begin(self, func: Optional[_CollisionCallback]) -> None:
+    def begin(self, func: _CollisionCallback | None) -> None:
         self._begin = func
 
         if self._begin is None:
@@ -83,7 +85,7 @@ class CollisionHandler:
             self._handler.beginFunc = lib.ext_cpCollisionBeginFunc
 
     @property
-    def pre_solve(self) -> Optional[_CollisionCallback]:
+    def pre_solve(self) -> _CollisionCallback | None:
         """Two shapes are touching during this step.
 
         ``func(arbiter, space, data)``
@@ -96,7 +98,7 @@ class CollisionHandler:
         return self._pre_solve
 
     @pre_solve.setter
-    def pre_solve(self, func: Optional[_CollisionCallback]) -> None:
+    def pre_solve(self, func: _CollisionCallback | None) -> None:
         self._pre_solve = func
 
         if self._pre_solve is None:
@@ -105,7 +107,7 @@ class CollisionHandler:
             self._handler.preSolveFunc = lib.ext_cpCollisionPreSolveFunc
 
     @property
-    def post_solve(self) -> Optional[_CollisionCallback]:
+    def post_solve(self) -> _CollisionCallback | None:
         """Two shapes are touching and their collision response has been
         processed.
 
@@ -118,7 +120,7 @@ class CollisionHandler:
         return self._post_solve
 
     @post_solve.setter
-    def post_solve(self, func: Optional[_CollisionCallback]) -> None:
+    def post_solve(self, func: _CollisionCallback | None) -> None:
         self._post_solve = func
 
         if self._post_solve is None:
@@ -127,7 +129,7 @@ class CollisionHandler:
             self._handler.postSolveFunc = lib.ext_cpCollisionPostSolveFunc
 
     @property
-    def separate(self) -> Optional[_CollisionCallback]:
+    def separate(self) -> _CollisionCallback | None:
         """Two shapes have just stopped touching for the first time this
         step.
 
@@ -141,7 +143,7 @@ class CollisionHandler:
         return self._separate
 
     @separate.setter
-    def separate(self, func: Optional[_CollisionCallback]) -> None:
+    def separate(self, func: _CollisionCallback | None) -> None:
         self._separate = func
 
         if self._separate is None:

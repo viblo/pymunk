@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 __docformat__ = "reStructuredText"
 
 import math
 import weakref
 from collections.abc import KeysView
-from typing import TYPE_CHECKING, Any, Callable, ClassVar, Optional  # Literal,
+from typing import TYPE_CHECKING, Any, Callable, ClassVar
 from weakref import WeakKeyDictionary
 
 if TYPE_CHECKING:
@@ -104,8 +106,8 @@ class Body(PickleMixin, TypingAttrMixing):
         # "_space",
     ]
 
-    _position_func: Optional[_PositionFunc] = None
-    _velocity_func: Optional[_VelocityFunc] = None
+    _position_func: _PositionFunc | None = None
+    _velocity_func: _VelocityFunc | None = None
 
     def __init__(
         self, mass: float = 0, moment: float = 0, body_type: _BodyType = DYNAMIC
@@ -218,9 +220,9 @@ class Body(PickleMixin, TypingAttrMixing):
         elif body_type == Body.STATIC:
             self._body = ffi.gc(lib.cpBodyNewStatic(), freebody)
 
-        self._space: Optional[weakref.ReferenceType["Space"]] = None
-        self._constraints: WeakKeyDictionary["Constraint", None] = WeakKeyDictionary()
-        self._shapes: dict["Shape", None] = {}
+        self._space: weakref.ReferenceType[Space] | None = None
+        self._constraints: WeakKeyDictionary[Constraint, None] = WeakKeyDictionary()
+        self._shapes: dict[Shape, None] = {}
 
         d = ffi.new_handle(self)
         self._data_handle = d  # to prevent gc to collect the handle
@@ -386,7 +388,7 @@ class Body(PickleMixin, TypingAttrMixing):
         return Vec2d(v.x, v.y)
 
     @property
-    def space(self) -> Optional["Space"]:
+    def space(self) -> Space | None:
         """Get the :py:class:`Space` that the body has been added to (or
         None)."""
         # This assert is tested in test_pickle_circular_ref
@@ -491,7 +493,7 @@ class Body(PickleMixin, TypingAttrMixing):
 
     @staticmethod
     def update_velocity(
-        body: "Body", gravity: tuple[float, float], damping: float, dt: float
+        body: Body, gravity: tuple[float, float], damping: float, dt: float
     ) -> None:
         """Default rigid body velocity integration function.
 
@@ -501,7 +503,7 @@ class Body(PickleMixin, TypingAttrMixing):
         lib.cpBodyUpdateVelocity(body._body, gravity, damping, dt)
 
     @staticmethod
-    def update_position(body: "Body", dt: float) -> None:
+    def update_position(body: Body, dt: float) -> None:
         """Default rigid body position integration function.
 
         Updates the position of the body using Euler integration. Unlike the
@@ -573,7 +575,7 @@ class Body(PickleMixin, TypingAttrMixing):
             raise Exception("Body not added to space")
         lib.cpBodySleep(self._body)
 
-    def sleep_with_group(self, body: "Body") -> None:
+    def sleep_with_group(self, body: Body) -> None:
         """Force a body to fall asleep immediately along with other bodies
         in a group.
 
@@ -646,7 +648,7 @@ class Body(PickleMixin, TypingAttrMixing):
         lib.cpBodyEachArbiter(self._body, lib.ext_cpBodyArbiterIteratorFunc, data)
 
     @property
-    def constraints(self) -> KeysView["Constraint"]:
+    def constraints(self) -> KeysView[Constraint]:
         """Get the constraints this body is attached to.
 
         It is not possible to detach a body from a constraint. The only way is
@@ -660,7 +662,7 @@ class Body(PickleMixin, TypingAttrMixing):
         return WeakKeysView(self._constraints)
 
     @property
-    def shapes(self) -> KeysView["Shape"]:
+    def shapes(self) -> KeysView[Shape]:
         """Get the shapes attached to this body.
 
         In case you only have a single shape attached to the body you can
