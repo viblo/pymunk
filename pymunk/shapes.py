@@ -50,12 +50,12 @@ class Shape(PickleMixin, TypingAttrMixing):
     def __init__(self, shape: Shape) -> None:
         self._shape = shape
         assert shape.body is not None
-        self._body: weakref.ReferenceType[Body] | None = weakref.ref(shape.body)
+        self._body: Body | None = shape.body
 
     def _init(self, body: Body | None, _shape: ffi.CData) -> None:
 
         if body is not None:
-            self._body = weakref.ref(body)
+            self._body = body
             body._shapes[self] = None
         else:
             self._body = None
@@ -236,11 +236,8 @@ class Shape(PickleMixin, TypingAttrMixing):
         """The body this shape is attached to.
 
         Can be set to None to indicate that this shape doesnt belong to a body.
-        The shape only holds a weakref to the Body, meaning it wont prevent it
-        from being GCed.
         """
-        ref = self._body
-        return None if ref is None else ref()
+        return self._body
 
     @body.setter
     def body(self, body: Body | None) -> None:
@@ -250,7 +247,7 @@ class Shape(PickleMixin, TypingAttrMixing):
         cp.cpShapeSetBody(self._shape, cp_body)
         if body is not None:
             body._shapes[self] = None
-            self._body = weakref.ref(body)
+            self._body = body
         else:
             self._body = None
 
