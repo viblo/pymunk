@@ -44,7 +44,8 @@ class ContactPointSet:
 
     normal is the normal of the collision
 
-    points is the array of contact points. Can be at most 2 points.
+    points is the array of contact points. Can be at most 2 points. It is empty
+    when the shapes do not touch, for example in a separate callback.
     """
 
     normal: Vec2d
@@ -63,7 +64,12 @@ class ContactPointSet:
     def _from_cp(cls, _points: "ffi.CData") -> "ContactPointSet":
         normal = Vec2d(_points.normal.x, _points.normal.y)
 
-        assert _points.count in (1, 2), "This is likely a bug in Pymunk, please report."
+        assert _points.count in (0, 1, 2), (
+            "This is likely a bug in Pymunk, please report."
+        )
+
+        if _points.count == 0:
+            return cls(normal, ())
 
         _p1 = _points.points[0]
         p1 = ContactPoint(

@@ -173,6 +173,32 @@ class UnitTestArbiter(unittest.TestCase):
 
         s.step(0.1)
 
+    def test_contact_point_set_separate(self) -> None:
+        s = p.Space()
+
+        b1 = p.Body(1, 1)
+        c1 = p.Circle(b1, 5)
+        b1.position = 0, 7
+        b1.velocity = 0, 10
+        c1.collision_type = 1
+
+        c2 = p.Circle(s.static_body, 5)
+        c2.collision_type = 2
+
+        s.add(b1, c1, c2)
+
+        points = []
+
+        def separate(arb: p.Arbiter, space: p.Space, data: Any) -> None:
+            points.append(arb.contact_point_set.points)
+
+        s.on_collision(1, 2, separate=separate)
+
+        for _ in range(10):
+            s.step(0.1)
+
+        self.assertEqual(points, [()])
+
     def test_impulse(self) -> None:
         s = p.Space()
         s.gravity = 0, -100
